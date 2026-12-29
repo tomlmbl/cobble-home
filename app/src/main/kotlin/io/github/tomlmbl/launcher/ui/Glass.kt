@@ -57,9 +57,10 @@ val glassSupported: Boolean
 
 /**
  * One blurred area in window pixels: a rounded rectangle, corner radii top-left, top-right, bottom-right,
- * bottom-left, and its opacity.
+ * bottom-left, its opacity, and its blur as a share of the surface's radius ([GlassSurface]). Each distinct share on
+ * screen costs one more blur pass.
  */
-data class GlassArea(val rect: Rect, val radii: List<Float>, val alpha: Float) {
+data class GlassArea(val rect: Rect, val radii: List<Float>, val alpha: Float, val blur: Float = 1f) {
     /** Scaled by [scale] around [pivot], corners included. */
     fun scaled(scale: Float, pivot: Offset): GlassArea = if (scale == 1f) this else GlassArea(
         Rect(
@@ -317,7 +318,7 @@ class GlassRegions(private val apply: (List<GlassArea>) -> Unit) {
     private var shown: List<GlassArea> = emptyList()
 
     fun show(sender: Any, areas: List<GlassArea>) {
-        val visible = areas.filter { it.alpha > 0.004f && it.rect.width > 0f && it.rect.height > 0f }
+        val visible = areas.filter { it.alpha > 0.004f && it.blur > 0.01f && it.rect.width > 0f && it.rect.height > 0f }
         if (visible.isEmpty() && sender !== owner) return
         owner = if (visible.isEmpty()) null else sender
         if (visible == shown) return
@@ -361,7 +362,7 @@ class GlassSurface(context: Context, private val radiusPx: Float) {
                 // Order expected by the platform: top-left, top-right, bottom-left, bottom-right, x then y.
                 floatArrayOf(tl, tl, tr, tr, bl, bl, br, br),
                 a.alpha.coerceIn(0f, 1f),
-                radiusPx,
+                radiusPx * a.blur,
             )
         })
     }

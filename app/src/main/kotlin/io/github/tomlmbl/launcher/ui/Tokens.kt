@@ -51,7 +51,7 @@ internal val gestureRevealEasing: Easing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 
 }
 
 /**
- * Home content reveal: linear progress in time over [durationMs]; scale from [startScale] along [easing], blur from
+ * Home content reveal, played toward 1 when Home comes back and toward 0 when an app opens: linear progress in time over [durationMs]; scale from [startScale] along [easing], blur from
  * [blur] along [blurEasing] over the first [blurMs] ms; linear opacity over the first [alphaMs] ms.
  */
 class HomeReveal(
@@ -63,12 +63,20 @@ class HomeReveal(
     /** Blur clearing duration, at most [durationMs], and its curve. */
     val blurMs: Int = durationMs,
     val blurEasing: Easing = easing,
+    /** The wallpaper blurs along with the content, where Home has frosted glass. */
+    val wallpaperBlur: Boolean = false,
 ) {
     /** Opacity of Home's content at [progress]. */
     fun alpha(progress: Float): Float = (progress * durationMs / alphaMs).coerceAtMost(1f)
 
     /** Scale of Home's content at [progress]. */
     fun scale(progress: Float): Float = androidx.compose.ui.util.lerp(startScale, 1f, easing.transform(progress))
+
+    /** Share of the blur left at [progress]: 1 at the start, 0 once cleared. */
+    fun blurShare(progress: Float): Float = 1f - blurEasing.transform((progress * durationMs / blurMs).coerceIn(0f, 1f))
+
+    /** True once Home looks in place at [progress], although its last scale fraction still settles. */
+    fun looksSettled(progress: Float): Boolean = alpha(progress) >= 1f && blurShare(progress) <= 0f && scale(progress) >= 0.995f
 }
 
 /**
@@ -576,22 +584,29 @@ object Tokens {
     val sheetBackScaleX = 48.dp
     val sheetBackScaleY = 24.dp
     val predictiveBackEasing = CubicBezierEasing(0.1f, 0.1f, 0f, 1f)
+    /** Decelerating curve of Launcher3's app opening content animation. */
+    private val launchEasing = Easing { 1f - (1f - it) * (1f - it) * (1f - it) }
     /**
-     * Home content when an app opens and on return by button or app exit, like the Pixel launcher (Launcher3
-     * `android-16.0.0_r1`, `QuickstepTransitionManager`): scale 0.97 ↔ 1 in 350 ms, decelerate; opacity 0 ↔ 1 in
-     * 217 ms, linear; no blur.
+     * Home content when an app opens, and when the screen wakes up without a keyguard, like the Pixel launcher
+     * (Launcher3 `android-16.0.0_r1`, `QuickstepTransitionManager`): scale 0.97 ↔ 1 in 350 ms, decelerate; opacity
+     * 0 ↔ 1 in 217 ms, linear; no blur.
      */
-    val homeReveal = HomeReveal(
-        durationMs = 350, startScale = 0.97f, alphaMs = 217,
-        easing = Easing { 1f - (1f - it) * (1f - it) * (1f - it) }, blur = 0.dp,
+    val homeLaunch = HomeReveal(durationMs = 350, startScale = 0.97f, alphaMs = 217, easing = launchEasing, blur = 0.dp)
+    /**
+     * [homeLaunch] where Home has frosted glass: Home and the wallpaper blur behind the opening app, as in Launcher3
+     * on Android 17 QPR2 (`max_depth_blur_radius_enhanced`, 30 dp, decelerate).
+     */
+    val homeLaunchBlurred = HomeReveal(
+        durationMs = 350, startScale = 0.97f, alphaMs = 217, easing = launchEasing,
+        blur = 30.dp, blurEasing = Easing { it * it * it }, wallpaperBlur = true,
     )
     /**
-     * Gesture return to Home, after the Pixel launcher (Launcher3 `android-16.0.0_r1`, `ScalingWorkspaceRevealAnim`):
-     * scale 0.85 → 1, opacity 0 → 1 in 200 ms linear, veils on the scale curve; tuned by hand: [gestureRevealEasing]
-     * in 800 ms (Pixel: its own curve in 1,000 ms). Blur clearing: 10 dp cleared in 500 ms on M3 `Legacy`, which keeps
-     * it during the appearance.
+     * Return to Home from an app, by gesture, Home button or app exit, after the Pixel launcher (Launcher3,
+     * `ScalingWorkspaceRevealAnim`): scale 0.85 → 1, opacity 0 → 1 in 200 ms linear, veils on the scale curve; tuned
+     * by hand: [gestureRevealEasing] in 800 ms (Pixel: its own curve in 1,000 ms). Blur clearing: 10 dp cleared in
+     * 500 ms on M3 `Legacy`, which keeps it during the appearance.
      */
-    val homeRevealGesture = HomeReveal(
+    val homeReturn = HomeReveal(
         durationMs = 800, startScale = 0.85f, alphaMs = 200,
         easing = gestureRevealEasing,
         blur = 10.dp,

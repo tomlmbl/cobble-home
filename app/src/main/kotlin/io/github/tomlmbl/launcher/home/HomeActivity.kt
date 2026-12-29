@@ -10,6 +10,7 @@ import android.content.IntentFilter
 import android.graphics.Color as AndroidColor
 import android.graphics.Rect
 import android.os.Bundle
+import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
 import android.view.InputDevice
@@ -57,6 +58,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -197,8 +199,8 @@ class HomeActivity : ComponentActivity() {
     // Animation target and request: played in composition, the only provider of a frame clock.
     private var revealTarget by mutableFloatStateOf(1f)
     private var revealRun by mutableIntStateOf(0)
-    /** Reveal played: the gesture return one, or the one for the button, app exit and opening. */
-    private var revealSpec by mutableStateOf(Tokens.homeReveal)
+    /** Reveal played: the return from an app, or the opening of one (also the screen waking up without a keyguard). */
+    private var revealSpec by mutableStateOf(Tokens.homeLaunch)
     /**
      * Reveal center, in window coordinates: the dot or icon targeted by the gesture return, which thus stays still
      * under the contract's surface; otherwise the center of Home.
@@ -206,6 +208,8 @@ class HomeActivity : ComponentActivity() {
     private var revealPivot by mutableStateOf<Offset?>(null)
     /** Frosted glass of Home (Android 17 QPR2 and later): SurfaceView carrying the blur regions, under the content. */
     private var glassSurface by mutableStateOf<GlassSurface?>(null)
+    /** Frosted glass currently shown: supported, and blur allowed by the system. */
+    private var glassShown = false
     /**
      * Unlock arrival: time elapsed in the sequence, in ms; past its end, every element is in place. Played in
      * composition at each [arrivalRun].
@@ -398,6 +402,7 @@ class HomeActivity : ComponentActivity() {
             // translucent surfaces otherwise.
             val blurAllowed = rememberCrossWindowBlurEnabled()
             val glassOn = glassSurface != null && blurAllowed
+            SideEffect { glassShown = glassOn }
             // Position of Home's dock, where the slot picker's preview starts from.
             val homeDock = remember { DockAnchor() }
             Box(Modifier.fillMaxSize().background(if (veiled && !catalogBlur && list != null) Tokens.scrim else Color.Transparent)) {
@@ -1001,6 +1006,13 @@ class HomeActivity : ComponentActivity() {
     /** Opens [app]; Home fades out behind it without delaying the launch. */
     private fun launchApp(app: App, bounds: Rect?) {
         if (!launcher.apps.launch(app, bounds)) return
+        // The last return's animation and center do not apply to an opening; one still visibly playing reverses as is,
+        // since switching halfway would make Home jump.
+        if (revealSpec.looksSettled(reveal.value)) {
+            lifecycleScope.launch { reveal.snapTo(1f) }
+            revealSpec = if (glassShown) Tokens.homeLaunchBlurred else Tokens.homeLaunch
+            revealPivot = null
+        }
         revealTarget = 0f
         revealRun++
     }
@@ -1022,8 +1034,9 @@ class HomeActivity : ComponentActivity() {
             reveal.snapTo(0f)
             arrival.snapTo(ARRIVAL_DONE)
         }
-        // Reveal for the button or app exit; a gesture return replaces it in onNewIntent.
-        revealSpec = Tokens.homeReveal
+        // Next reveal: the return from an app; the short one if the screen is turning off instead. A gesture return adds
+        // its center in onNewIntent.
+        revealSpec = if (getSystemService(PowerManager::class.java).isInteractive) Tokens.homeReturn else Tokens.homeLaunch
         revealPivot = null
         gestureReturn.onTarget = null
         // Catalog closed right away (reset): without frames, its progress would only move on return.
@@ -1087,7 +1100,7 @@ class HomeActivity : ComponentActivity() {
         // Gesture return from an app: animation toward its dot or icon, and Home reveal like the Pixel launcher, as
         // soon as the gesture ends. Center set before replying: the target is often reported during answer().
         if (reveal.value < 1f && GestureReturn.isGesture(intent)) {
-            revealSpec = Tokens.homeRevealGesture
+            revealSpec = Tokens.homeReturn
             revealRun++
             gestureReturn.onTarget = { revealPivot = Offset(it.exactCenterX(), it.exactCenterY()) }
         }
@@ -1183,7 +1196,7 @@ private fun Modifier.homeReveal(spec: () -> HomeReveal, pivot: () -> Offset?, pr
             val s = spec()
             val p = progress()
             alpha = s.alpha(p)
-            val blur = s.blur.toPx() * (1f - s.blurEasing.transform((p * s.durationMs / s.blurMs).coerceAtMost(1f)))
+            val blur = s.blur.toPx() * s.blurShare(p)
             renderEffect = if (blur >= 0.5f) BlurEffect(blur, blur, TileMode.Decal) else null
         }
         .drawWithContent {

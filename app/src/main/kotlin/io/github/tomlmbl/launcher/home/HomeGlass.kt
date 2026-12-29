@@ -28,6 +28,8 @@ internal fun homeGlassAreas(
     revealPivot: Offset?,
     homeBounds: Rect,
     rootSize: IntSize,
+    /** Blur of the whole wallpaper behind an opening app, as a share of the glass radius. */
+    wallpaperBlur: Float = 0f,
 ): List<GlassArea> {
     val home = scene.home ?: return emptyList()
     val homeAlpha = home.alpha()
@@ -36,7 +38,8 @@ internal fun homeGlassAreas(
     val revealAlpha = reveal.alpha(revealProgress)
     val revealCenter = revealPivot ?: homeBounds.center
     val arrivalPivot = Offset(rootSize.width / 2f, rootSize.height * arrival.pivotY)
-    return groupedAreas(scene.sources.keys) { source ->
+    val whole = GlassArea(Rect(0f, 0f, rootSize.width.toFloat(), rootSize.height.toFloat()), List(4) { 0f }, homeAlpha, wallpaperBlur)
+    return (if (wallpaperBlur > 0f) listOf(whole) else emptyList()) + groupedAreas(scene.sources.keys) { source ->
         val area = source.current() ?: return@groupedAreas null
         val p = home.arrival(source.rank)
         area.moved(GlassMotion(arrival.scale(p), arrival.alpha(p), arrivalPivot, offsetY, homeAlpha, revealScale, revealCenter, revealAlpha))
@@ -57,6 +60,13 @@ internal fun HomeGlassRegions(
 ) {
     GlassSender(surface, scene) {
         if (scene == null || !settled()) emptyList()
-        else homeGlassAreas(scene, Tokens.unlockArrival, reveal(), revealProgress(), revealPivot(), homeBounds(), rootSize())
+        else {
+            val spec = reveal()
+            val progress = revealProgress()
+            homeGlassAreas(
+                scene, Tokens.unlockArrival, spec, progress, revealPivot(), homeBounds(), rootSize(),
+                wallpaperBlur = if (spec.wallpaperBlur) spec.blurShare(progress) * (spec.blur / Tokens.glassBlur) else 0f,
+            )
+        }
     }
 }
