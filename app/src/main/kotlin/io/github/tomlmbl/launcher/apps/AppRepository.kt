@@ -30,6 +30,7 @@ import android.os.UserManager
 import android.util.Log
 import android.util.LruCache
 import androidx.annotation.ChecksSdkIntAtLeast
+import io.github.tomlmbl.launcher.BuildConfig
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.createBitmap
@@ -162,7 +163,8 @@ class AppRepository(private val context: Context) {
             val main = Process.myUserHandle()
             val list = userManager.userProfiles.flatMap { user ->
                 val paused = userManager.isQuietModeEnabled(user)
-                launcherApps.getActivityList(null, user).map { info ->
+                // The `screenshots` build lists its own sample apps only, never the device's.
+                launcherApps.getActivityList(if (BuildConfig.SCREENSHOTS) context.packageName else null, user).map { info ->
                     App(
                         id = idOf(info.componentName, user),
                         label = info.label.toString(),

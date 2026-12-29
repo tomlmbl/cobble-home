@@ -52,6 +52,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.util.lerp
 import androidx.core.graphics.drawable.toDrawable
+import io.github.tomlmbl.launcher.BuildConfig
 import io.github.tomlmbl.launcher.LauncherApplication
 import io.github.tomlmbl.launcher.R
 import io.github.tomlmbl.launcher.apps.App
@@ -524,7 +525,7 @@ class SettingsActivity : ComponentActivity() {
     }
 
     private fun refreshRole() {
-        roleHeld = getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_HOME)
+        roleHeld = BuildConfig.SCREENSHOTS || getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_HOME)
     }
 
     companion object {

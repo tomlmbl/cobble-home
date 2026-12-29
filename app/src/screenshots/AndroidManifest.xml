@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- `screenshots` build: installed beside the real launcher, never as Home, with the sample apps it lists. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <!-- `WallpaperActivity` sets the wallpaper it is given. Normal permission. -->
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
+    <application>
+        <activity android:name="io.github.tomlmbl.launcher.home.HomeActivity">
+            <intent-filter tools:node="removeAll" />
+        </activity>
+        <activity android:name="io.github.tomlmbl.launcher.sample.WallpaperActivity" android:exported="true" android:theme="@android:style/Theme.DeviceDefault.Wallpaper.NoTitleBar" />
+        <activity android:name="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:taskAffinity="${applicationId}.sample" android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Archive" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Archive" android:icon="@drawable/sample_gray">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Audiobooks" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Audiobooks" android:icon="@drawable/sample_orange">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Authenticator" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Authenticator" android:icon="@drawable/sample_blue">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Bank" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Bank" android:icon="@drawable/sample_green">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Books" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Books" android:icon="@drawable/sample_yellow">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Browser" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Browser" android:icon="@drawable/sample_browser">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Calculator" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Calculator" android:icon="@drawable/sample_gray">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Calendar" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Calendar" android:icon="@drawable/sample_calendar">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Camera" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Camera" android:icon="@drawable/sample_teal">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Clock" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Clock" android:icon="@drawable/sample_blue">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Compass" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Compass" android:icon="@drawable/sample_red">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Contacts" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Contacts" android:icon="@drawable/sample_blue">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Dictionary" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Dictionary" android:icon="@drawable/sample_purple">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Documents" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Documents" android:icon="@drawable/sample_blue">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Drawing" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Drawing" android:icon="@drawable/sample_orange">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Expenses" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Expenses" android:icon="@drawable/sample_green">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Files" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Files" android:icon="@drawable/sample_yellow">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Fitness" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Fitness" android:icon="@drawable/sample_red">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Flights" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Flights" android:icon="@drawable/sample_teal">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Gallery" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Gallery" android:icon="@drawable/sample_purple">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Games" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Games" android:icon="@drawable/sample_orange">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Garden" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Garden" android:icon="@drawable/sample_green">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Groceries" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Groceries" android:icon="@drawable/sample_green">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Habits" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Habits" android:icon="@drawable/sample_purple">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Health" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Health" android:icon="@drawable/sample_red">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Hiking" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Hiking" android:icon="@drawable/sample_teal">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Ideas" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Ideas" android:icon="@drawable/sample_yellow">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Invoices" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Invoices" android:icon="@drawable/sample_gray">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Journal" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Journal" android:icon="@drawable/sample_orange">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Keys" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Keys" android:icon="@drawable/sample_gray">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Languages" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Languages" android:icon="@drawable/sample_blue">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Library" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Library" android:icon="@drawable/sample_purple">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Lights" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Lights" android:icon="@drawable/sample_lights">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Mail" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Mail" android:icon="@drawable/sample_mail">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Maps" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Maps" android:icon="@drawable/sample_maps">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Meetings" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Meetings" android:icon="@drawable/sample_meetings">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Messages" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Messages" android:icon="@drawable/sample_messages">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Museums" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Museums" android:icon="@drawable/sample_orange">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Music" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Music" android:icon="@drawable/sample_music">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.News" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="News" android:icon="@drawable/sample_red">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Notes" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Notes" android:icon="@drawable/sample_notes">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Parcels" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Parcels" android:icon="@drawable/sample_yellow">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Passwords" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Passwords" android:icon="@drawable/sample_teal">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Podcasts" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Podcasts" android:icon="@drawable/sample_purple">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Radio" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Radio" android:icon="@drawable/sample_orange">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Recipes" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Recipes" android:icon="@drawable/sample_recipes">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Recorder" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Recorder" android:icon="@drawable/sample_red">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.TV" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="TV" android:icon="@drawable/sample_tv">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Tasks" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Tasks" android:icon="@drawable/sample_blue">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Team" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Team" android:icon="@drawable/sample_team">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Tickets" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Tickets" android:icon="@drawable/sample_purple">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Trains" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Trains" android:icon="@drawable/sample_trains">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Translate" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Translate" android:icon="@drawable/sample_teal">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Voicemail" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Voicemail" android:icon="@drawable/sample_green">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Wallet" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Wallet" android:icon="@drawable/sample_wallet">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="io.github.tomlmbl.launcher.sample.Weather" android:targetActivity="io.github.tomlmbl.launcher.sample.SampleActivity" android:exported="true" android:label="Weather" android:icon="@drawable/sample_yellow">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+    </application>
+</manifest>

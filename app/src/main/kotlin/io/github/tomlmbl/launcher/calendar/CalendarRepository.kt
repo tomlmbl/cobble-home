@@ -12,8 +12,10 @@ import android.provider.CalendarContract.Attendees
 import android.provider.CalendarContract.Events
 import android.provider.CalendarContract.Instances
 import android.util.Log
+import io.github.tomlmbl.launcher.BuildConfig
 import io.github.tomlmbl.launcher.home.EventFeed
 import io.github.tomlmbl.launcher.home.EventGlance
+import io.github.tomlmbl.launcher.ui.shownNow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -97,13 +99,13 @@ class CalendarRepository(private val context: Context, private val scope: Corout
         }
     }
 
-    fun hasPermission() = context.checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
+    fun hasPermission() = BuildConfig.SCREENSHOTS || context.checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
 
     @Synchronized
     private fun read(reason: String) {
-        val now = System.currentTimeMillis()
+        val now = shownNow()
         _allowed.value = hasPermission()
-        val events = if (_allowed.value) {
+        val events = if (BuildConfig.SCREENSHOTS) ScreenshotAgenda.events(now) else if (_allowed.value) {
             runCatching { query(now, reason) }.onFailure { Log.i(TAG, "read failed ($reason): ${it.javaClass.simpleName}") }.getOrDefault(emptyList())
         } else emptyList()
         _events.value = events

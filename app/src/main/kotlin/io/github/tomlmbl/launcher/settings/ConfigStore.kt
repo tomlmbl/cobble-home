@@ -2,6 +2,7 @@ package io.github.tomlmbl.launcher.settings
 
 import android.content.Context
 import android.util.Log
+import io.github.tomlmbl.launcher.BuildConfig
 import io.github.tomlmbl.launcher.apps.App
 import io.github.tomlmbl.launcher.context.DockApp
 import io.github.tomlmbl.launcher.context.Profile
@@ -59,7 +60,7 @@ class ConfigStore(context: Context, private val scope: CoroutineScope) {
     }
 
     private class ConfigSerializer(private val codec: SecretCodec) : Serializer<Config> {
-        override val defaultValue = Config()
+        override val defaultValue = if (BuildConfig.SCREENSHOTS) ScreenshotConfig.config else Config()
         override suspend fun readFrom(input: InputStream) = ConfigFormat.decode(input.readBytes().decodeToString(), codec)
         override suspend fun writeTo(t: Config, output: OutputStream) = output.write(ConfigFormat.encode(t, codec).encodeToByteArray())
     }

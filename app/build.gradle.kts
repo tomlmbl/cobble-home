@@ -51,9 +51,11 @@ android {
             signingConfig = signingConfigs.getByName(if (releaseStore != null) "release" else "debug")
         }
         // Store screenshots: a `perf` build with the displayed time frozen at 16:00, like the SystemUI demo mode status
-        // bar, and sample weather (`ScreenshotWeather`).
+        // bar, and sample content only: apps (`src/screenshots`), configuration, events, weather (`Screenshot*`). Its
+        // own ID: installed beside the real launcher, whose settings it never sees.
         create("screenshots") {
             initWith(getByName("perf"))
+            applicationIdSuffix = ".screenshots"
             // `initWith` does not copy the signing config (the APK was signed with the debug key).
             signingConfig = signingConfigs.getByName(if (releaseStore != null) "release" else "debug")
             buildConfigField("boolean", "SCREENSHOTS", "true")
