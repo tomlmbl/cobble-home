@@ -13,6 +13,7 @@ Everything it stores stays in the app's private storage on your device and is ex
 | Internet | Weather from Open-Meteo (see below). | Granted at install (normal permission). |
 | Network and Wi-Fi state | Notices Wi-Fi connections and whether Wi-Fi is on, without network names. | Granted at install. |
 | Expand status bar | Swiping down on the home screen opens the notification shade. | Granted at install. |
+| Lock apps | *Lock app* in an app's menu opens the system's app lock screen (Android 17 QPR2 and later). The system does the locking; the launcher only reads whether an app is locked, to name the row. | Granted by the system with the Home role. |
 | Request package deletion | *Uninstall* in an app's menu opens the system confirmation. | Granted at install. |
 
 Without any optional permission, without network and without automatic switching, you can still open all your apps.

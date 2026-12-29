@@ -53,7 +53,7 @@ import io.github.tomlmbl.launcher.ui.rememberDot
 
 /**
  * App menu, opened by a long press in the catalog or on a favorite (then with "Edit favorites").
- * Two cards: "Home screen" (favorites, then one dock per profile) and "App" (info, uninstall); one row per place,
+ * Two cards: "Home screen" (favorites, then one dock per profile) and "App" (info, app lock, uninstall); one row per place,
  * its state as subtitle, a single action on the right. The whole row carries the action; TalkBack reads the verb
  * and its consequence.
  * Favorite and dock are mutually exclusive: moving from one to the other needs no confirmation, since the
@@ -72,6 +72,9 @@ fun AppMenuSheet(
     onUndo: () -> Unit,
     onEditFavorites: () -> Unit,
     onAppInfo: () -> Unit,
+    /** The system's app lock: on or off; null: not available for this app, no row. */
+    locked: Boolean?,
+    onAppLock: (Boolean) -> Unit,
     onUninstall: () -> Unit,
 ) {
     val favorite = config.isFavorite(app.id)
@@ -146,6 +149,10 @@ fun AppMenuSheet(
         }
         MenuGroup(stringResource(R.string.menu_app)) {
             MenuPlaceRow(R.drawable.ic_info, stringResource(R.string.app_info), null, null, stringResource(R.string.app_info), onAppInfo)
+            if (locked != null) {
+                val lock = stringResource(if (locked) R.string.app_unlock else R.string.app_lock)
+                MenuPlaceRow(if (locked) R.drawable.ic_lock_open else R.drawable.ic_lock, lock, null, null, lock) { onAppLock(!locked) }
+            }
             MenuPlaceRow(R.drawable.ic_delete, stringResource(R.string.uninstall), null, null, stringResource(R.string.uninstall), onUninstall)
         }
     }

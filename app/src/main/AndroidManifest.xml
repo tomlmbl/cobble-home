@@ -5,6 +5,9 @@
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
     <!-- "Uninstall" in an app menu opens the system confirmation. Normal permission. -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+    <!-- "Lock app" in an app menu opens the system's app lock screen (Android 17 QPR2 and later). Granted by the system
+         with the Home role, no dialog. -->
+    <uses-permission android:name="android.permission.LOCK_APPS" />
     <!-- Automatic switching: the system only gives the connected Wi-Fi name with precise location, requested together
          with approximate location, only when "Automatic switching" is turned on, never in the background. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />

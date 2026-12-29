@@ -101,6 +101,8 @@
     <string name="add_to_dock_action">Add to %1$s dock</string>
     <string name="remove_from_dock_action">In %1$s dock, slot %2$d. Remove</string>
     <string name="app_info">App info</string>
+    <string name="app_lock">Lock app</string>
+    <string name="app_unlock">Remove app lock</string>
     <string name="uninstall">Uninstall</string>
     <string name="dock_full_title">%1$s dock is full</string>
     <string name="replace_which">Replace which app with %1$s?</string>

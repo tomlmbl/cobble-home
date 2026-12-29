@@ -102,6 +102,8 @@
     <string name="add_to_dock_action">Ajouter au dock %1$s</string>
     <string name="remove_from_dock_action">Dans le dock %1$s, emplacement %2$d. Retirer</string>
     <string name="app_info">Infos sur l\'app</string>
+    <string name="app_lock">Verrouiller l\'app</string>
+    <string name="app_unlock">Retirer le verrouillage</string>
     <string name="uninstall">Désinstaller</string>
     <string name="dock_full_title">Le dock %1$s est plein</string>
     <string name="replace_which">Quelle app remplacer par %1$s ?</string>

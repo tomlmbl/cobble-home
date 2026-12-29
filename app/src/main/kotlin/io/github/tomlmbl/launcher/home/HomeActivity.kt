@@ -842,6 +842,9 @@ class HomeActivity : ComponentActivity() {
                                         onUndo = { undo?.let { u -> store.update("menu.undo") { it.undo(u) } }; undo = null },
                                         onEditFavorites = { overlay = null; screen = Screen.EditFavorites },
                                         onAppInfo = { overlay = null; repository.openAppInfo(app, null) },
+                                        // Read before the menu is measured: the row does not arrive after the others.
+                                        locked = remember(app.id) { repository.appLock(app) },
+                                        onAppLock = { lock -> overlay = null; repository.setAppLock(app, lock) },
                                         onUninstall = { overlay = null; repository.uninstall(app) },
                                     )
                                 }

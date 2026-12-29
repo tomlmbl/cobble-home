@@ -82,6 +82,8 @@ No account, analytics, advertising ID, crash reporting or telemetry. Data stays 
 - **Internet:** weather from [Open-Meteo](https://open-meteo.com/), off until you pick a city.
 - **Network and Wi-Fi state, expand status bar, request uninstall:** Wi-Fi connection changes, notification shade,
   *Uninstall* in an app's menu.
+- **Lock apps** (granted with the Home role, Android 17 QPR2 and later): *Lock app* in an app's menu, which opens the
+  system's app lock.
 
 Refusing a permission only disables the feature that needs it. Details and data sent to Open-Meteo:
 [PRIVACY.md](PRIVACY.md).

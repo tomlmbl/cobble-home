@@ -1,5 +1,8 @@
 package io.github.tomlmbl.launcher.apps
 
+import android.Manifest
+import android.app.ActivityOptions
+import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
@@ -18,6 +21,7 @@ import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.Rect
 import android.net.Uri
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.Process
@@ -25,6 +29,7 @@ import android.os.UserHandle
 import android.os.UserManager
 import android.util.Log
 import android.util.LruCache
+import androidx.annotation.ChecksSdkIntAtLeast
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.createBitmap
@@ -41,6 +46,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
+
+/** True on Android 17 QPR2 (API 37.2) and later, where the system can lock an app. */
+@get:ChecksSdkIntAtLeast(api = Build.VERSION_CODES_FULL.CINNAMON_BUN_2)
+private val appLockSupported: Boolean
+    get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA && Build.VERSION.SDK_INT_FULL >= Build.VERSION_CODES_FULL.CINNAMON_BUN_2
 
 /** A launchable activity. Identity: component + user profile. */
 class App(
@@ -308,6 +318,43 @@ class AppRepository(private val context: Context) {
             launcherApps.startAppDetailsActivity(app.component, app.user, sourceBounds, null)
         } catch (e: RuntimeException) {
             Log.w(TAG, "app info failed: ${e.javaClass.simpleName}")
+        }
+    }
+
+    /**
+     * The system's app lock on [app] (Android 17 QPR2 and later): true if on, false if off, null if not available.
+     * Requires LOCK_APPS, which the system grants with the Home role. The system only answers for the launcher's own
+     * user: asked about a work app, it would read and lock the personal app of the same package.
+     */
+    fun appLock(app: App): Boolean? {
+        if (!appLockSupported || app.user != Process.myUserHandle()) return null
+        if (context.checkSelfPermission(Manifest.permission.LOCK_APPS) != PackageManager.PERMISSION_GRANTED) return null
+        return try {
+            val info = context.packageManager.getApplicationInfo(
+                app.component.packageName, PackageManager.ApplicationInfoFlags.of(PackageManager.GET_APP_LOCK_INFO),
+            )
+            if (info.isAppLockSupported) info.isAppLockEnabled else null
+        } catch (e: PackageManager.NameNotFoundException) {
+            null
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "app lock state failed: ${e.javaClass.simpleName}")
+            null
+        }
+    }
+
+    /** The system screen that turns the lock of [app] on or off, after the user authenticates. */
+    fun setAppLock(app: App, locked: Boolean) {
+        if (!appLockSupported) return
+        try {
+            // The system lets the sender, visible here, open the screen, not the intent's creator.
+            val options = ActivityOptions.makeBasic()
+                .setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_IF_VISIBLE)
+            context.packageManager.getEnableAppLockIntentForPackage(app.component.packageName, locked)
+                ?.send(options.toBundle())
+        } catch (e: PendingIntent.CanceledException) {
+            Log.w(TAG, "app lock failed: ${e.javaClass.simpleName}")
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "app lock failed: ${e.javaClass.simpleName}")
         }
     }
 
