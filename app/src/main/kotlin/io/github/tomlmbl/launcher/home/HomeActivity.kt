@@ -10,6 +10,7 @@ import android.content.IntentFilter
 import android.graphics.Color as AndroidColor
 import android.graphics.Rect
 import android.os.Bundle
+import android.os.SystemClock
 import android.util.Log
 import android.view.InputDevice
 import android.view.MotionEvent
@@ -198,6 +199,23 @@ class HomeActivity : ComponentActivity() {
      */
     private val arrival = Animatable(ARRIVAL_DONE)
     private var arrivalRun by mutableIntStateOf(0)
+    private val unlockWatch = UnlockWatch()
+    /** Held as long as the activity lives: the keyguard comes and goes while Home is stopped. */
+    private val unlockReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action == Intent.ACTION_USER_PRESENT) {
+                Log.i("Unlock", "user present")
+                unlockWatch.unlocked(SystemClock.uptimeMillis())
+            } else observeKeyguard(if (intent.action == Intent.ACTION_SCREEN_OFF) "screen off" else "screen on")
+        }
+    }
+
+    /** Logs states only: makes the unlock detection checkable on devices whose keyguard timing differs. */
+    private fun observeKeyguard(moment: String) {
+        val locked = getSystemService(KeyguardManager::class.java).isKeyguardLocked
+        Log.i("Unlock", "$moment, keyguardLocked=$locked")
+        unlockWatch.observe(locked)
+    }
     private var screen by mutableStateOf<Screen>(Screen.Home)
     /** Current catalog entry: search only from below, catalog from the side, or the original entry. */
     private var catalogEntry by mutableStateOf(CatalogEntry.Up)
@@ -248,6 +266,11 @@ class HomeActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        registerReceiver(unlockReceiver, IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(Intent.ACTION_SCREEN_ON)
+            addAction(Intent.ACTION_USER_PRESENT)
+        })
         savedInstanceState?.let { state ->
             onboardingIndex = state.getInt(KEY_STEP)
             onboardingProfiles = state.getStringArrayList(KEY_PROFILES)?.mapNotNull { name -> Profile.entries.find { it.name == name } }
@@ -896,13 +919,12 @@ class HomeActivity : ComponentActivity() {
         // Back from an app (gesture, button, app exit) or screen wake-up: Home plays its reveal.
         revealTarget = 1f
         revealRun++
-        // Started while the keyguard is still there: an unlock (or Home behind the keyguard, unseen). Home's elements
-        // arrive one by one instead of the reveal; with reduced animations, Home shows at once.
-        val keyguard = getSystemService(KeyguardManager::class.java)
-        val keyguardLocked = keyguard.isKeyguardLocked
-        // States only: makes the trigger checkable on devices whose keyguard timing differs.
-        if (keyguardLocked) Log.i("Unlock", "start with keyguard, deviceLocked=${keyguard.isDeviceLocked}")
-        if (keyguardLocked && ValueAnimator.areAnimatorsEnabled()) {
+        // An unlock (or Home behind the keyguard, unseen): Home's elements arrive one by one instead of the reveal; with
+        // reduced animations, Home shows at once.
+        val keyguardLocked = getSystemService(KeyguardManager::class.java).isKeyguardLocked
+        val unlock = unlockWatch.start(keyguardLocked, SystemClock.uptimeMillis())
+        Log.i("Unlock", "start, keyguardLocked=$keyguardLocked, arrival=$unlock")
+        if (unlock && ValueAnimator.areAnimatorsEnabled()) {
             lifecycleScope.launch {
                 reveal.snapTo(1f)
                 arrival.snapTo(0f)
@@ -941,6 +963,7 @@ class HomeActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
+        observeKeyguard("stop")
         lifecycleScope.launch {
             reveal.snapTo(0f)
             arrival.snapTo(ARRIVAL_DONE)
@@ -960,6 +983,11 @@ class HomeActivity : ComponentActivity() {
         // otherwise come back over Home on return.
         window.clearFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND or WindowManager.LayoutParams.FLAG_DIM_BEHIND)
         reset()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        unregisterReceiver(unlockReceiver)
     }
 
     /** Onboarding step and choices not yet written, kept if the activity is recreated. */

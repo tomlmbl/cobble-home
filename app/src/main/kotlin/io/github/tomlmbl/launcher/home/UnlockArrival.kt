@@ -19,10 +19,9 @@ import androidx.compose.ui.util.lerp
 /**
  * Arrival of Home's elements one by one after an unlock, ranked from the bottom (0) upward; each one fades in over
  * [alphaMs] and grows from [startScale] along [easing] over [durationMs], [staggerMs] after the one below it.
- * The sequence starts [startDelayMs] after Home starts, when SystemUI begins showing it. Played when Home starts while
- * the keyguard is still there: measured on Android 16 and 17, the keyguard reports itself locked during the whole exit
- * animation of an unlock (about 400 ms) and the device sometimes does too, while an ordinary return finds it gone.
- * Home started behind the keyguard (camera opened over it) plays it unseen, stops, and plays it again at the unlock.
+ * The sequence starts [startDelayMs] after Home starts, when SystemUI begins showing it. [UnlockWatch] decides when it
+ * plays. Home started behind the keyguard (camera opened over it) plays it unseen, stops, and plays it again at the
+ * unlock.
  */
 class UnlockArrival(
     val durationMs: Int,
@@ -40,6 +39,48 @@ class UnlockArrival(
 
     /** Length of the sequence for [count] elements. */
     fun totalMs(count: Int): Int = (count - 1).coerceAtLeast(0) * staggerMs + durationMs
+}
+
+/**
+ * Tells whether Home starts because of an unlock. Up to Android 17, the keyguard still reports itself locked when Home
+ * starts, for the whole exit animation. Since Android 17 QPR2 it is already gone by then, so a keyguard seen earlier
+ * (Home stopping, screen off or on) is remembered until the next start. No single one of these moments is enough: with
+ * a fingerprint on a dark screen, the keyguard is already gone when the screen turns on.
+ *
+ * The end of the unlock ([unlocked]) comes from a few ms before Home starts to some 50 ms after. An older one means the
+ * unlock led to an app: a later return to Home is an ordinary one.
+ */
+class UnlockWatch {
+    private var keyguardSeen = false
+    private var unlockedAt: Long? = null
+
+    /** Keyguard state read when Home stops or the screen turns off or on. */
+    fun observe(keyguardLocked: Boolean) {
+        if (!keyguardLocked) return
+        keyguardSeen = true
+        unlockedAt = null
+    }
+
+    /** The user is past the keyguard (`ACTION_USER_PRESENT`). */
+    fun unlocked(nowMs: Long) {
+        unlockedAt = nowMs
+    }
+
+    /** Home starts: true if this is an unlock. Behind the keyguard, what was seen is kept for the actual unlock. */
+    fun start(keyguardLocked: Boolean, nowMs: Long): Boolean {
+        if (keyguardLocked) {
+            observe(true)
+            return true
+        }
+        val unlock = keyguardSeen && unlockedAt.let { it == null || nowMs - it <= UNLOCK_WINDOW_MS }
+        keyguardSeen = false
+        unlockedAt = null
+        return unlock
+    }
+
+    private companion object {
+        const val UNLOCK_WINDOW_MS = 500L
+    }
 }
 
 /**
