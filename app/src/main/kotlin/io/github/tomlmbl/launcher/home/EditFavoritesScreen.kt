@@ -41,7 +41,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -54,7 +56,13 @@ import androidx.compose.ui.zIndex
 import io.github.tomlmbl.launcher.R
 import io.github.tomlmbl.launcher.apps.App
 import io.github.tomlmbl.launcher.ui.AppName
+import io.github.tomlmbl.launcher.ui.GlassArea
+import io.github.tomlmbl.launcher.ui.GlassGroup
+import io.github.tomlmbl.launcher.ui.GlassPlacement
 import io.github.tomlmbl.launcher.ui.Glyph
+import io.github.tomlmbl.launcher.ui.LocalGlass
+import io.github.tomlmbl.launcher.ui.glass
+import io.github.tomlmbl.launcher.ui.groove
 import io.github.tomlmbl.launcher.ui.PrimaryButton
 import io.github.tomlmbl.launcher.ui.Tokens
 import io.github.tomlmbl.launcher.ui.TonalButton
@@ -121,6 +129,14 @@ fun EditFavoritesScreen(
     val removeLabel = stringResource(R.string.remove)
     val notOnHome = stringResource(R.string.not_on_home)
     val full = slots.size >= capacity
+    // Frosted glass where shown: rows at Home's base surface level, cut by the list's viewport. As on Home, the rows
+    // form one block (one blur region) with grooves in place of the gaps; the held row leaves the block, which splits
+    // above and below it, and comes back once settled.
+    val glass = LocalGlass.current
+    val joined = glass != null
+    val density = LocalDensity.current
+    val block = with(density) { Tokens.favoritesGroupGap.toPx() }.let { gap -> remember(gap) { GlassGroup(join = gap + 1f) } }
+    val grooveColor = Tokens.glassGroove
 
     Column(modifier.fillMaxSize()) {
         Box(Modifier.fillMaxWidth().padding(top = Tokens.Space.m).height(Tokens.topBarHeight).padding(horizontal = Tokens.screenMargin), contentAlignment = Alignment.CenterStart) {
@@ -128,11 +144,19 @@ fun EditFavoritesScreen(
         }
         // List aligned to the bottom: it ends where Home's favorites end. Animated rows: neighbors slide into place, a
         // removal collapses, an addition or "Undo" expands; the held row follows the finger without its own slide.
-        LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.Bottom) {
+        LazyColumn(
+            Modifier.weight(1f).fillMaxWidth().then(
+                if (glass == null) Modifier
+                else Modifier.onGloballyPositioned { glass.clip = GlassPlacement.of(it).bounds; glass.moved() }
+            ),
+            verticalArrangement = Arrangement.Bottom,
+        ) {
             itemsIndexed(shown, key = { _, slot -> slot.favorite.appId }) { index, slot ->
                 val id = slot.favorite.appId
                 val currentIndex by rememberUpdatedState(index)
                 val dragged = dragFrom >= 0 && dragTo == index
+                val alone = dragged || settling == id
+                val aboveAlone = index > 0 && ((dragFrom >= 0 && dragTo == index - 1) || settling == shown[index - 1].favorite.appId)
                 val app = (slot as? FavoriteSlot.Installed)?.app
                 val dot = rememberDot(app, color)
                 val label = app?.label ?: slot.favorite.label
@@ -151,10 +175,18 @@ fun EditFavoritesScreen(
                         // Home rows: grouped surface, 2 dp gaps, 24/6 corners;
                         // the dot stays at the screen margin.
                         .then(
-                            Tokens.favoriteShape(first = index == 0, last = index == shown.lastIndex).let { shape ->
+                            // With glass, the held row is a whole surface of its own, rounded like the ends of the block.
+                            (joined && alone).let { whole ->
+                                Tokens.favoriteShape(first = index == 0 || whole, last = index == shown.lastIndex || whole, joined) to
+                                    Tokens.favoriteRadii(first = index == 0 || whole, last = index == shown.lastIndex || whole, joined)
+                            }.let { (shape, radiiDp) ->
+                                val radii = with(density) { radiiDp.map { it.toPx() } }
                                 Modifier
                                     .padding(horizontal = Tokens.favoritesGroupInset, vertical = Tokens.favoritesGroupGap / 2)
-                                    .background(Tokens.favoriteSurface, shape)
+                                    // Inside the row's layer: the glass follows the held row and its settling.
+                                    .glass(rank = 0, group = if (alone) null else block) { bounds -> GlassArea.of(bounds, radii) }
+                                    .then(if (joined && index > 0 && !alone && !aboveAlone) Modifier.groove { grooveColor } else Modifier)
+                                    .background(Tokens.homeSurfaceBase, shape)
                                     .background(if (dragged) Tokens.highlight else Color.Transparent, shape)
                                     .heightIn(min = Tokens.favoriteRowHeight - Tokens.favoritesGroupGap)
                                     .padding(start = Tokens.screenMargin - Tokens.favoritesGroupInset, end = Tokens.Space.xl - Tokens.favoritesGroupInset)

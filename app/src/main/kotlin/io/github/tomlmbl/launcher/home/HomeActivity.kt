@@ -14,6 +14,7 @@ import android.os.SystemClock
 import android.util.Log
 import android.view.InputDevice
 import android.view.MotionEvent
+import android.view.ViewGroup
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -62,6 +63,16 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.composed
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.layout.findRootCoordinates
+import io.github.tomlmbl.launcher.ui.GlassScene
+import io.github.tomlmbl.launcher.ui.GlassSender
+import io.github.tomlmbl.launcher.ui.glassAreas
+import io.github.tomlmbl.launcher.ui.GlassSurface
+import io.github.tomlmbl.launcher.ui.LocalGlass
+import io.github.tomlmbl.launcher.ui.glassSupported
+import io.github.tomlmbl.launcher.ui.rememberCrossWindowBlurEnabled
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
@@ -193,6 +204,8 @@ class HomeActivity : ComponentActivity() {
      * under the contract's surface; otherwise the center of Home.
      */
     private var revealPivot by mutableStateOf<Offset?>(null)
+    /** Frosted glass of Home (Android 17 QPR2 and later): SurfaceView carrying the blur regions, under the content. */
+    private var glassSurface by mutableStateOf<GlassSurface?>(null)
     /**
      * Unlock arrival: time elapsed in the sequence, in ms; past its end, every element is in place. Played in
      * composition at each [arrivalRun].
@@ -381,6 +394,10 @@ class HomeActivity : ComponentActivity() {
                 }
             }
             val backdrop = rememberBackdrop()
+            // Frosted glass behind Home's elements and the favorites editor's rows, while the system allows blur; the
+            // translucent surfaces otherwise.
+            val blurAllowed = rememberCrossWindowBlurEnabled()
+            val glassOn = glassSurface != null && blurAllowed
             // Position of Home's dock, where the slot picker's preview starts from.
             val homeDock = remember { DockAnchor() }
             Box(Modifier.fillMaxSize().background(if (veiled && !catalogBlur && list != null) Tokens.scrim else Color.Transparent)) {
@@ -584,7 +601,16 @@ class HomeActivity : ComponentActivity() {
                     // Wallpaper veils, outside Home's reveal so they cover the whole screen.
                     WallpaperVeils(darkText, withDock = active != null, entry = { catalogEntry }, reveal = { revealSpec.easing.transform(reveal.value) }) { deck.progress.value }
                     // The active layer is on top and receives touches: Home, then the catalog once chosen.
-                    Box(Modifier.zIndex(if (onCatalog) 0f else 1f).homeReveal({ revealSpec }, { revealPivot }) { reveal.value }.then(if (onCatalog) Modifier.clearAndSetSemantics { } else Modifier)) { HomeScreen(
+                    val glassScene = remember { GlassScene() }
+                    var homeBounds by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
+                    var rootSize by remember { mutableStateOf(IntSize.Zero) }
+                    Box(
+                        Modifier
+                            .zIndex(if (onCatalog) 0f else 1f)
+                            .onGloballyPositioned { homeBounds = it.boundsInWindow(); rootSize = it.findRootCoordinates().size }
+                            .homeReveal({ revealSpec }, { revealPivot }) { reveal.value }
+                            .then(if (onCatalog) Modifier.clearAndSetSemantics { } else Modifier)
+                    ) { CompositionLocalProvider(LocalGlass provides if (glassOn) glassScene else null) { HomeScreen(
                         now = now,
                         clockFont = config?.clockFont ?: ClockFont(),
                         weather = weatherGlance,
@@ -625,10 +651,19 @@ class HomeActivity : ComponentActivity() {
                         contentAlpha = { CatalogMotion.homeAlpha(deck.progress.value, catalogEntry) },
                         contentOffset = { CatalogMotion.homeOffset(deck.progress.value, coursePx, catalogEntry) },
                         arrival = { rank -> Tokens.unlockArrival.progress(arrival.value, rank) },
-                    )
+                    ) }
                     // Home inert under the catalog (no touch goes through); while closing it becomes live again:
                     // dragging reopens it.
                     if (onCatalog) Box(Modifier.matchParentSize().blockTouches())
+                    }
+                    glassSurface?.let { surface ->
+                        HomeGlassRegions(
+                            surface, if (glassOn) glassScene else null,
+                            // During a screen transition Home moves on layers the glass does not follow: no glass then.
+                            settled = { transition.currentState == EnterExitState.Visible && transition.targetState == EnterExitState.Visible },
+                            reveal = { revealSpec }, revealPivot = { revealPivot }, revealProgress = { reveal.value },
+                            homeBounds = { homeBounds }, rootSize = { rootSize },
+                        )
                     }
                     val catalogShown by remember { derivedStateOf { deck.progress.value > 0f } }
                     if (list != null && (catalogReady || onCatalog || catalogShown)) {
@@ -678,17 +713,30 @@ class HomeActivity : ComponentActivity() {
                         }
                     }
                     }
-                    p.screen is Screen.EditFavorites -> EditFavoritesScreen(
-                        slots = slots.orEmpty(),
-                        capacity = capacity,
-                        color = repository::color,
-                        onMove = { from, to -> store.update("edit.move") { it.copy(favorites = it.favorites.move(from, to)) } },
-                        onRemove = { fav -> store.update("edit.remove") { it.removeFavorite(fav.appId) } },
-                        onRestore = { index, fav -> store.update("edit.restore") { it.restoreFavorite(index, fav) } },
-                        onAdd = { overlay = Overlay.Pick(replacing = null) },
-                        onDone = { screen = Screen.Home },
-                        modifier = Modifier.safeDrawingPadding(),
-                    )
+                    p.screen is Screen.EditFavorites -> {
+                        // Frosted glass behind the rows, as on Home. The rows move in layout and layers only (scroll,
+                        // drag, back gesture), which their placement follows; no glass during a screen transition.
+                        val editGlass = remember { GlassScene() }
+                        CompositionLocalProvider(LocalGlass provides if (glassOn) editGlass else null) {
+                            EditFavoritesScreen(
+                                slots = slots.orEmpty(),
+                                capacity = capacity,
+                                color = repository::color,
+                                onMove = { from, to -> store.update("edit.move") { it.copy(favorites = it.favorites.move(from, to)) } },
+                                onRemove = { fav -> store.update("edit.remove") { it.removeFavorite(fav.appId) } },
+                                onRestore = { index, fav -> store.update("edit.restore") { it.restoreFavorite(index, fav) } },
+                                onAdd = { overlay = Overlay.Pick(replacing = null) },
+                                onDone = { screen = Screen.Home },
+                                modifier = Modifier.safeDrawingPadding(),
+                            )
+                        }
+                        glassSurface?.let { surface ->
+                            GlassSender(surface, if (glassOn) editGlass else null) {
+                                val settled = transition.currentState == EnterExitState.Visible && transition.targetState == EnterExitState.Visible
+                                if (glassOn && settled) glassAreas(editGlass) else emptyList()
+                            }
+                        }
+                    }
                 }
                 // Leaving screen: no touch, like a leaving sheet.
                 if (transition.targetState != EnterExitState.Visible) Box(Modifier.matchParentSize().blockTouches())
@@ -835,6 +883,12 @@ class HomeActivity : ComponentActivity() {
             }
             }
             }
+        }
+        // Frosted glass: an empty SurfaceView, first child of the content so it sits under everything Compose draws.
+        if (glassSupported) {
+            val surface = GlassSurface(this, Tokens.glassBlur.value * resources.displayMetrics.density)
+            findViewById<ViewGroup>(android.R.id.content).addView(surface.view, 0, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            glassSurface = surface
         }
     }
 
@@ -1128,13 +1182,12 @@ private fun Modifier.homeReveal(spec: () -> HomeReveal, pivot: () -> Offset?, pr
         .graphicsLayer {
             val s = spec()
             val p = progress()
-            alpha = (p * s.durationMs / s.alphaMs).coerceAtMost(1f)
+            alpha = s.alpha(p)
             val blur = s.blur.toPx() * (1f - s.blurEasing.transform((p * s.durationMs / s.blurMs).coerceAtMost(1f)))
             renderEffect = if (blur >= 0.5f) BlurEffect(blur, blur, TileMode.Decal) else null
         }
         .drawWithContent {
             val s = spec()
-            val scale = lerp(s.startScale, 1f, s.easing.transform(progress()))
-            scale(scale, pivot()?.minus(origin) ?: center) { this@drawWithContent.drawContent() }
+            scale(s.scale(progress()), pivot()?.minus(origin) ?: center) { this@drawWithContent.drawContent() }
         }
 }

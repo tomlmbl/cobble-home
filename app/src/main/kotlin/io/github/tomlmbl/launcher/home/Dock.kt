@@ -54,6 +54,13 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.background
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.Color
+import io.github.tomlmbl.launcher.ui.GlassArea
+import io.github.tomlmbl.launcher.ui.LocalGlassAlpha
+import io.github.tomlmbl.launcher.ui.contactDiscArea
+import io.github.tomlmbl.launcher.ui.glass
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -98,10 +105,15 @@ typealias ThemedIcons = suspend (App, Int, Int, Int, Int) -> ImageBitmap
 
 /** Themed icon of [app] in the current theme colors, reloaded when they change; null while loading. */
 @Composable
-fun themedIcon(app: App?, icon: ThemedIcons, size: Dp = Tokens.dockIconSize): ImageBitmap? {
+fun themedIcon(
+    app: App?,
+    icon: ThemedIcons,
+    size: Dp = Tokens.dockIconSize,
+    disc: Color = Tokens.dockIconVeil,
+): ImageBitmap? {
     val px = with(LocalDensity.current) { size.roundToPx() }
     val glyph = Tokens.themedIcon.toArgb()
-    val veil = Tokens.dockIconVeil.toArgb()
+    val veil = disc.toArgb()
     val outline = Tokens.dockIconOutline.toArgb()
     // Keyed on the app, not its identity: an app update (new icon) reloads it.
     return produceState<ImageBitmap?>(null, app, px, glyph, veil, outline) { value = app?.let { icon(it, px, glyph, veil, outline) } }.value
@@ -149,11 +161,15 @@ fun DockRow(
     onLaunch: (App, Rect?) -> Unit,
     onSlot: (Int) -> Unit,
     slotModifier: (Int) -> Modifier = { Modifier },
+    /** Opacity of slot [index] (profile switch), for its glass. */
+    slotAlpha: (Int) -> Float = { 1f },
 ) {
     val name = profileLabel(profile)
+    val groupAlpha = LocalGlassAlpha.current
     Row(horizontalArrangement = Arrangement.spacedBy(Tokens.dockSpacing)) {
         dock.slots.forEachIndexed { index, slot ->
             val app = slot?.let { installed[it.appId] }
+            CompositionLocalProvider(LocalGlassAlpha provides { groupAlpha() * slotAlpha(index) }) {
             Box(slotModifier(index)) { if (app == null) {
                 val add = stringResource(R.string.add_to_dock_slot, name, index + 1)
                 val interaction = remember { MutableInteractionSource() }
@@ -170,22 +186,28 @@ fun DockRow(
             } else {
                 DockIcon(app, icon, onLaunch, onReplace = { onSlot(index) })
             } }
+            }
         }
     }
 }
 
 @Composable
 private fun DockIcon(app: App, icon: ThemedIcons, onLaunch: (App, Rect?) -> Unit, onReplace: () -> Unit) {
-    val image = themedIcon(app, icon)
+    // Disc at Home's strong surface level (frosted glass where shown), drawn in the icon.
+    val veil = Tokens.homeSurfaceStrong
+    val image = themedIcon(app, icon, disc = veil)
     var bounds by remember { mutableStateOf<Rect?>(null) }
     val replace = stringResource(R.string.replace)
     val paused = stringResource(R.string.paused)
     val interaction = remember { MutableInteractionSource() }
     val progress = contactProgress(deferredPress(interaction))
-    val veil = Tokens.dockIconVeil
+    val density = LocalDensity.current
+    val discPx = with(density) { Tokens.dockIconSize.toPx() }
+    val squarePx = with(density) { Tokens.contactDockRadius.toPx() }
     Box(
         Modifier
             .size(Tokens.dockSlotSize)
+            .glass(rank = 0) { bounds -> contactDiscArea(bounds, discPx, squarePx, progress.value) }
             .onGloballyPositioned { c ->
                 bounds = c.windowRect()
             }
@@ -205,8 +227,8 @@ private fun DockIcon(app: App, icon: ThemedIcons, onLaunch: (App, Rect?) -> Unit
 }
 
 /**
- * Discreet active profile indicator: thin outline and profile name, which carries the information, drawn in Home
- * like the rest (no blurred window). 48 dp touch target extended upward only, up to the dock slots. Tap: profile
+ * Discreet active profile indicator: pill and profile name, which carries the information, drawn in Home like the
+ * rest (no blurred window). 48 dp touch target extended upward only, up to the dock slots. Tap: profile
  * sheet.
  */
 @Composable
@@ -237,12 +259,13 @@ private fun IndicatorPreview(profile: Profile, modifier: Modifier = Modifier) {
     }
 }
 
-/** Thin outline and profile name. */
+/** Pill at Home's base surface level (frosted glass where shown), without outline, and profile name. */
 @Composable
 private fun IndicatorPill(name: String, modifier: Modifier) {
     Box(
         Modifier
-            .border(Tokens.hairline, Tokens.indicatorOutline, Tokens.pillShape)
+            .glass(rank = 0) { bounds -> GlassArea.of(bounds, List(4) { bounds.height / 2f }) }
+            .background(Tokens.homeSurfaceBase, Tokens.pillShape)
             .then(modifier)
             .heightIn(min = Tokens.indicatorHeight)
             .padding(horizontal = Tokens.Space.l),

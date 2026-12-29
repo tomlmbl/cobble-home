@@ -20,7 +20,7 @@ Check a downloaded APK with `apksigner verify --print-certs <apk>`.
 
 - JDK 21 (Zulu 21.0.13 is used for releases). The Gradle daemon refuses any other major version
   (`gradle/gradle-daemon-jvm.properties`).
-- Android SDK with `platforms;android-37.0` and `build-tools;36.0.0`.
+- Android SDK with `platforms;android-37.2` and `build-tools;36.0.0`.
 
 The APK records the git commit it was built from (`META-INF/version-control-info.textproto`). Build from a git
 checkout of the tag, not from a source archive.

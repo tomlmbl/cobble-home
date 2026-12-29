@@ -5,7 +5,10 @@ plugins {
 
 android {
     namespace = "io.github.tomlmbl.launcher"
-    compileSdk = 37
+    // 37.2: blur regions on a SurfaceView (Home's frosted glass), used only where the device supports them.
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
 
     defaultConfig {
         // Final application ID: changing it would lose the installed configuration.

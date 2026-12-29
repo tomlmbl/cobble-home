@@ -39,6 +39,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.animation.EnterExitState
+import io.github.tomlmbl.launcher.ui.GlassArea
+import io.github.tomlmbl.launcher.ui.GlassGroup
+import io.github.tomlmbl.launcher.ui.GlassHomeMotion
+import io.github.tomlmbl.launcher.ui.LocalGlass
+import io.github.tomlmbl.launcher.ui.LocalGlassAlpha
+import io.github.tomlmbl.launcher.ui.contactRowArea
+import io.github.tomlmbl.launcher.ui.glass
+import io.github.tomlmbl.launcher.ui.groove
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -184,6 +193,15 @@ fun HomeScreen(
     )
     val fg = Tokens.onWallpaper
     val shadow = Tokens.homeShadow
+    // Frosted glass follows Home's draw-time transforms; they are read at each frame where it is drawn.
+    val glass = LocalGlass.current
+    val glassAlpha by rememberUpdatedState(contentAlpha)
+    val glassOffset by rememberUpdatedState(contentOffset)
+    val glassArrival by rememberUpdatedState(arrival)
+    DisposableEffect(glass) {
+        glass?.home = GlassHomeMotion(alpha = { visible * glassAlpha() }, offsetY = { glassOffset() }, arrival = { glassArrival(it) })
+        onDispose { glass?.home = null }
+    }
     val detail = Tokens.homeDetail
     val swipePx = with(LocalDensity.current) { Tokens.swipeThreshold.toPx() }
     var menu by remember { mutableStateOf<Pair<Offset, List<MenuItem>>?>(null) }
@@ -306,6 +324,11 @@ fun HomeScreen(
                             Box(Modifier.arriving(listBase)) { ChooseFavorites(fg, shadow, onChooseFavorites) }
                         } else {
                             val shown = slots.take(capacity)
+                            // With glass, favorites and "Search apps" form one block (one blur region), grooves in place
+                            // of the gaps.
+                            val joined = LocalGlass.current != null
+                            val gapPx = with(density) { Tokens.favoritesGroupGap.toPx() }
+                            val block = remember(gapPx) { GlassGroup(join = gapPx + 1f) }
                             Column(
                                 Modifier
                                     .onSizeChanged { rowPx = it.height.toFloat() / (shown.size + searchRows) }
@@ -313,12 +336,13 @@ fun HomeScreen(
                                 verticalArrangement = Arrangement.spacedBy(Tokens.favoritesGroupGap),
                             ) {
                                 shown.forEachIndexed { i, slot ->
-                                    val surface = Tokens.favoriteShape(first = i == 0, last = i == shown.lastIndex && searchRows == 0)
-                                    val radii = Tokens.favoriteRadii(first = i == 0, last = i == shown.lastIndex && searchRows == 0)
+                                    val surface = Tokens.favoriteShape(first = i == 0, last = i == shown.lastIndex && searchRows == 0, joined)
+                                    val radii = Tokens.favoriteRadii(first = i == 0, last = i == shown.lastIndex && searchRows == 0, joined)
                                     val arriving = Modifier.arriving(listBase + shown.lastIndex - i)
                                     when (slot) {
                                         is FavoriteSlot.Installed -> FavoriteRow(
                                             slot.app.label, fg, shadow, appId = slot.app.id, dot = { rememberDot(slot.app, color) }, paused = slot.app.paused, surface = surface, radii = radii,
+                                            rank = listBase + shown.lastIndex - i, block = block, groove = joined && i > 0,
                                             otherProfile = slot.app.otherProfile, description = slot.app.description,
                                             onClick = { bounds -> onLaunch(slot.app, bounds) },
                                             onLongClick = { onAppMenu(slot.app) },
@@ -326,6 +350,7 @@ fun HomeScreen(
                                         )
                                         is FavoriteSlot.Missing -> FavoriteRow(
                                             slot.favorite.label, fg, shadow, dot = { Tokens.dotNeutral }, missing = true, surface = surface, radii = radii,
+                                            rank = listBase + shown.lastIndex - i, block = block, groove = joined && i > 0,
                                             onClick = { _ -> },
                                             onClickAt = { at ->
                                                 menu = at to listOf(
@@ -341,10 +366,11 @@ fun HomeScreen(
                                 // Search in the list, magnifier in place of the dot; never a favorite (no editing, no app menu).
                                 if (onOpenSearch != null) FavoriteRow(
                                     searchLabel, fg, shadow, dot = { null }, icon = R.drawable.ic_search,
-                                    surface = Tokens.favoriteShape(first = shown.isEmpty(), last = true),
-                                    radii = Tokens.favoriteRadii(first = shown.isEmpty(), last = true),
+                                    surface = Tokens.favoriteShape(first = shown.isEmpty(), last = true, joined),
+                                    radii = Tokens.favoriteRadii(first = shown.isEmpty(), last = true, joined),
                                     // The "Search apps" row keeps the ripple, without a touch shape.
                                     withContact = false,
+                                    rank = listBase - 1, block = block, groove = joined && shown.isNotEmpty(),
                                     onClick = { _ -> onOpenSearch() },
                                     onLongClick = { at -> menu = at to homeMenu },
                                     modifier = Modifier.arriving(listBase - 1),
@@ -362,7 +388,7 @@ fun HomeScreen(
                     Column(
                         Modifier.padding(bottom = Tokens.indicatorBottom).graphicsLayer { alpha = if (dockAnchor.lifted) 0f else 1f }.arriving(0),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
+                    ) { CompositionLocalProvider(LocalGlassAlpha provides { if (dockAnchor.lifted) 0f else 1f }) {
                         // On any profile change, manual or signal-driven, the icons change slot by slot, from left
                         // to right.
                         val slide = with(LocalDensity.current) { Tokens.profileSwitchSlide.roundToPx() }
@@ -371,14 +397,18 @@ fun HomeScreen(
                             transitionSpec = { ScreenTransitions.profileSwitch() },
                             label = "dock",
                         ) { (p, d) ->
+                            // Opacity of each slot during a profile switch, on the same timing as its fade, for its glass.
+                            val slotAlpha = List(Dock.SIZE) { index ->
+                                transition.animateFloat({ ScreenTransitions.profileSlotFade(index) }, label = "slotGlass") { if (it == EnterExitState.Visible) 1f else 0f }
+                            }
                             DockRow(p, d, installed, icon, onLaunch, onDockSlot, slotModifier = { index ->
                                 Modifier.animateEnterExit(ScreenTransitions.profileSlotEnter(index, slide), ScreenTransitions.profileSlotExit(index, slide))
-                            })
+                            }, slotAlpha = { index -> slotAlpha[index].value })
                         }
                         // The indicator's touch target overflows upward onto the gap with the dock.
                         Spacer(Modifier.height(Tokens.dockToIndicator - (Tokens.touchTarget - Tokens.indicatorHeight)))
                         ProfileIndicator(profile, onClick = onOpenProfiles)
-                    }
+                    } }
                 }
             }
         }
@@ -545,6 +575,12 @@ private fun FavoriteRow(
     @DrawableRes icon: Int? = null,
     /** Touch shape; the "Search apps" row has none. */
     withContact: Boolean = true,
+    /** Unlock arrival rank, for the glass. */
+    rank: Int,
+    /** Glass block the row joins. */
+    block: GlassGroup? = null,
+    /** A groove above the row, in the gap with the previous one (rows of a glass block). */
+    groove: Boolean = false,
     onClick: (Rect?) -> Unit,
     onClickAt: ((Offset) -> Unit)? = null,
     onLongClick: (Offset) -> Unit,
@@ -557,7 +593,10 @@ private fun FavoriteRow(
     // Touch feedback: a touch shape instead of a ripple and a shrinking name.
     val contact = withContact
     val progress = if (contact) contactProgress(deferredPress(interaction)) else null
-    val surfaceColor = Tokens.favoriteSurface
+    // Home's surface levels (frosted glass where shown): base for favorites, strong for the "Search apps" row.
+    val surfaceColor = if (icon != null) Tokens.homeSurfaceStrong else Tokens.homeSurfaceBase
+    val radiiPx = with(LocalDensity.current) { radii.map { it.toPx() } }
+    val grooveColor = Tokens.glassGroove
     // The full width is tappable; a long press on the background stays possible in the empty top.
     // The launch animation starts from the dot and the name, not the whole row.
     Row(
@@ -570,11 +609,13 @@ private fun FavoriteRow(
                 onClick = { if (onClickAt != null) onClickAt(origin) else onClick(bounds) },
                 onLongClick = { onLongClick(origin) },
             )
+            .glass(rank, block) { bounds -> if (contact) contactRowArea(bounds, radiiPx, progress!!.value) else GlassArea.of(bounds, radiiPx) }
+            .then(if (groove) Modifier.groove { grooveColor } else Modifier)
             // Tap across the full width, ripple inset like the catalog's highlighted row; in a grouped list, inside the
             // row's surface.
             .then(
                 if (contact) Modifier.contactSurface({ progress!!.value }, { surfaceColor }, radii)
-                else Modifier.background(Tokens.favoriteSurface, surface).pressedIn(deferredPress(interaction), surface)
+                else Modifier.background(surfaceColor, surface).pressedIn(deferredPress(interaction), surface)
             )
             .padding(horizontal = Tokens.screenMargin - Tokens.favoritesGroupInset)
             .then(if (missing) Modifier.alpha(Tokens.missingAlpha).semantics { this.contentDescription = uninstalled } else Modifier)

@@ -75,15 +75,16 @@ object ScreenTransitions {
      */
     fun profileSwitch() = ContentTransform(EnterTransition.None, ExitTransition.None, sizeTransform = null)
 
+    /** Timing of slot [index] in a profile switch: its fade and slide, after the slots to its left. */
+    fun <T> profileSlotFade(index: Int) = tween<T>(Tokens.profileSwitchSlotMs, index * Tokens.profileSwitchStaggerMs, Tokens.emphasizedEasing)
+
     /** Slot [index] of the entering dock: fade and slide from the left, after the slots to its left. */
     fun profileSlotEnter(index: Int, slide: Int) =
-        fadeIn(tween(Tokens.profileSwitchSlotMs, index * Tokens.profileSwitchStaggerMs, Tokens.emphasizedEasing)) +
-            slideInHorizontally(tween(Tokens.profileSwitchSlotMs, index * Tokens.profileSwitchStaggerMs, Tokens.emphasizedEasing)) { -slide }
+        fadeIn(profileSlotFade(index)) + slideInHorizontally(profileSlotFade(index)) { -slide }
 
     /** Slot [index] of the leaving dock: fade and slide to the right, at the same pace. */
     fun profileSlotExit(index: Int, slide: Int) =
-        fadeOut(tween(Tokens.profileSwitchSlotMs, index * Tokens.profileSwitchStaggerMs, Tokens.emphasizedEasing)) +
-            slideOutHorizontally(tween(Tokens.profileSwitchSlotMs, index * Tokens.profileSwitchStaggerMs, Tokens.emphasizedEasing)) { slide }
+        fadeOut(profileSlotFade(index)) + slideOutHorizontally(profileSlotFade(index)) { slide }
 
     /**
      * Profile name in the indicator: short crossfade; a changing size follows on the fast spatial spring.

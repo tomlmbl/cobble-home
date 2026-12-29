@@ -37,6 +37,12 @@ class UnlockArrival(
     fun progress(elapsedMs: Float, rank: Int): Float =
         ((elapsedMs - rank * staggerMs) / durationMs).coerceIn(0f, 1f)
 
+    /** Opacity of an element at its arrival [progress]. */
+    fun alpha(progress: Float): Float = (progress * durationMs / alphaMs).coerceIn(0f, 1f)
+
+    /** Scale of an element at its arrival [progress], around the common center. */
+    fun scale(progress: Float): Float = if (progress >= 1f) 1f else lerp(startScale, 1f, easing.transform(progress))
+
     /** Length of the sequence for [count] elements. */
     fun totalMs(count: Int): Int = (count - 1).coerceAtLeast(0) * staggerMs + durationMs
 }
@@ -97,13 +103,13 @@ internal fun Modifier.arrive(spec: UnlockArrival, progress: () -> Float): Modifi
         pivot = coordinates.localPositionOf(root, Offset(root.size.width / 2f, root.size.height * spec.pivotY))
     }
         .graphicsLayer {
-            alpha = (progress() * spec.durationMs / spec.alphaMs).coerceIn(0f, 1f)
+            alpha = spec.alpha(progress())
             // No offscreen buffer: it would be sized to the element and clip it while it is drawn away from its place.
             compositingStrategy = CompositingStrategy.ModulateAlpha
         }
         .drawWithContent {
             val p = progress()
             if (p >= 1f) drawContent()
-            else scale(lerp(spec.startScale, 1f, spec.easing.transform(p)), pivot ?: center) { this@drawWithContent.drawContent() }
+            else scale(spec.scale(p), pivot ?: center) { this@drawWithContent.drawContent() }
         }
 }

@@ -11,6 +11,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.TextStyle
@@ -62,7 +63,13 @@ class HomeReveal(
     /** Blur clearing duration, at most [durationMs], and its curve. */
     val blurMs: Int = durationMs,
     val blurEasing: Easing = easing,
-)
+) {
+    /** Opacity of Home's content at [progress]. */
+    fun alpha(progress: Float): Float = (progress * durationMs / alphaMs).coerceAtMost(1f)
+
+    /** Scale of Home's content at [progress]. */
+    fun scale(progress: Float): Float = androidx.compose.ui.util.lerp(startScale, 1f, easing.transform(progress))
+}
 
 /**
  * Visual values, taken from the variables and text styles of the design file (names in backticks are its variable
@@ -384,13 +391,17 @@ object Tokens {
     val favoritesGroupGap = 2.dp
     private val favoriteOuterRadius = 24.dp
     private val favoriteInnerRadius = 6.dp
-    /** Corners of [favoriteShape] (top-start, top-end, bottom-end, bottom-start), for the touch feedback. */
-    fun favoriteRadii(first: Boolean, last: Boolean): List<Dp> {
-        val top = if (first) favoriteOuterRadius else favoriteInnerRadius
-        val bottom = if (last) favoriteOuterRadius else favoriteInnerRadius
+    /**
+     * Corners of [favoriteShape] (top-start, top-end, bottom-end, bottom-start), for the touch feedback. [joined]: rows
+     * of one glass block, square where they meet (the gaps become grooves).
+     */
+    fun favoriteRadii(first: Boolean, last: Boolean, joined: Boolean = false): List<Dp> {
+        val inner = if (joined) 0.dp else favoriteInnerRadius
+        val top = if (first) favoriteOuterRadius else inner
+        val bottom = if (last) favoriteOuterRadius else inner
         return listOf(top, top, bottom, bottom)
     }
-    fun favoriteShape(first: Boolean, last: Boolean) = favoriteRadii(first, last).let { (topStart, topEnd, bottomEnd, bottomStart) ->
+    fun favoriteShape(first: Boolean, last: Boolean, joined: Boolean = false) = favoriteRadii(first, last, joined).let { (topStart, topEnd, bottomEnd, bottomStart) ->
         RoundedCornerShape(topStart = topStart, topEnd = topEnd, bottomEnd = bottomEnd, bottomStart = bottomStart)
     }
     val favoritesToDock = 44.dp
@@ -463,8 +474,8 @@ object Tokens {
         farAlpha = 0.15f,
     )
 
-    /** Window blur radius (`blur/window`). */
-    val windowBlur = 40.dp
+    /** Window blur radius (`blur/window`): the system's radius for its blurred surfaces since Android 17 QPR2. */
+    val windowBlur = 34.dp
     /** Share of the Home ↔ catalog progress at which the blur is complete (as in Launcher3). */
     const val catalogBlurEnd = 1f
     /** Curve of the catalog blur radius: slow start, since sharpness changes mostly at small radii (on trial). */
@@ -598,11 +609,7 @@ object Tokens {
     /** Single accent: the targeted dock slot. */
     val accent: Color @Composable @ReadOnlyComposable get() = colors.primary
     val undoBackground: Color @Composable @ReadOnlyComposable get() = colors.inverseSurface
-    /**
-     * Profile indicator: thin `outlineVariant` outline without background, name in Home's text color without shadow
-     * (`Profile indicator`).
-     */
-    val indicatorOutline: Color @Composable @ReadOnlyComposable get() = colors.outlineVariant
+    /** Profile indicator: pill at Home's base surface level, without outline, name in Home's text color without shadow. */
     val indicatorLabel: TextStyle @Composable @ReadOnlyComposable get() = style(onWallpaper, homeDetailSize)
 
     /**
@@ -641,8 +648,36 @@ object Tokens {
     val miniHomeBar: Color @Composable @ReadOnlyComposable get() = onWallpaper.copy(alpha = if (darkText) 0.30f else 0.38f)
     /** Dock disc (`color/dockIconVeil`): neutral veil, white at 16 % under light text, black at 8 % under dark text. */
     val dockIconVeil: Color @Composable @ReadOnlyComposable get() = onWallpaper.copy(alpha = if (darkText) 0.08f else 0.16f)
-    /** Thin outline of the dock disc: white at 5.6 % on a dark background, black at 5.6 % on a light one. */
-    val dockIconOutline: Color @Composable @ReadOnlyComposable get() = (if (darkText) Color.Black else Color.White).copy(alpha = 0.056f)
+    /** Outline of the dock disc: none, the disc alone marks the icon (glass or translucent surface alike). */
+    val dockIconOutline = Color.Transparent
     /** Favorite rows as a grouped list: white or black at 4 % depending on the text; on touch, a pill. */
     val favoriteSurface: Color @Composable @ReadOnlyComposable get() = (if (darkText) Color.Black else Color.White).copy(alpha = 0.04f)
+
+    /** Blur radius of Home's glass (Android 17 QPR2 and later): the system's radius, as for the windows. */
+    val glassBlur = windowBlur
+    /**
+     * Glass over the blurred wallpaper, base level (favorite rows, profile pill): one color per text tone, white at
+     * 32 % under dark text (the system's second blurred-surface layer), `primaryFixed` at 6 % under light text, close
+     * to the translucent surfaces.
+     */
+    val glassBase: Color @Composable @ReadOnlyComposable get() = if (darkText) Color.White.copy(alpha = 0.32f) else colors.primaryFixed.copy(alpha = 0.06f)
+    /** Glass, strong level ("Search apps" row, dock discs): same color, more present, 54 % or 12 %. */
+    val glassStrong: Color @Composable @ReadOnlyComposable get() = if (darkText) Color.White.copy(alpha = 0.54f) else colors.primaryFixed.copy(alpha = 0.12f)
+    /**
+     * Groove between two rows of one glass block, in place of the gap: black at 6 % under dark text, 20 % under light
+     * text, over the base level. SurfaceFlinger drops all blur of a layer past 10 blur regions, so the favorites and
+     * the "Search apps" row share one region, gapless; the grooves keep the rows apart.
+     */
+    val glassGroove: Color @Composable @ReadOnlyComposable get() = Color.Black.copy(alpha = if (darkText) 0.06f else 0.20f).compositeOver(glassBase)
+
+    /**
+     * Home's surfaces, one color per text tone at two levels. Base level (favorite rows, profile pill, rows of the
+     * favorites editor): [glassBase] where glass is shown, otherwise [favoriteSurface] (white or black at 4 %).
+     */
+    val homeSurfaceBase: Color @Composable @ReadOnlyComposable get() = if (LocalGlass.current != null) glassBase else favoriteSurface
+    /**
+     * Strong level ("Search apps" row, dock discs): [glassStrong] where glass is shown, otherwise [dockIconVeil] (white
+     * at 16 % under light text, black at 8 % under dark text).
+     */
+    val homeSurfaceStrong: Color @Composable @ReadOnlyComposable get() = if (LocalGlass.current != null) glassStrong else dockIconVeil
 }
