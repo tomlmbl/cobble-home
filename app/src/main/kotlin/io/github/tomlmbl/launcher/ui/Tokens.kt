@@ -638,8 +638,8 @@ object Tokens {
 
     val homeShadow: Shadow? @Composable @ReadOnlyComposable get() = textShadow
 
-    /** Single accent: the targeted dock slot. */
-    val accent: Color @Composable @ReadOnlyComposable get() = colors.primary
+    /** Single accent: the targeted dock slot, over the wallpaper; like the icons it rings, chosen by the text color. */
+    val accent: Color @Composable @ReadOnlyComposable get() = themedIcon
     val undoBackground: Color @Composable @ReadOnlyComposable get() = colors.inverseSurface
     /** Profile indicator: pill at Home's base surface level, without outline, name in Home's text color without shadow. */
     val indicatorLabel: TextStyle @Composable @ReadOnlyComposable get() = style(onWallpaper, homeDetailSize)

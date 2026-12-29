@@ -383,7 +383,10 @@ class HomeActivity : ComponentActivity() {
             // Gradual appearance and disappearance, instant with reduced animations; the catalog's follow its
             // progress.
             val sheetOpen = list != null && (overlay != null || current is Screen.DockSlot)
-            LaunchedEffect(sheetOpen) { sheetVeil.animateTo(if (sheetOpen) 1f else 0f, fade(sheetOpen)) }
+            // No veil behind the slot picker: the dock preview stands there in Home's text color, and a darker background
+            // would take the contrast away from dark text.
+            val veil = sheetOpen && overlay != null
+            LaunchedEffect(veil) { sheetVeil.animateTo(if (veil) 1f else 0f, fade(veil)) }
             LaunchedEffect(sheetOpen, blurAllowed) {
                 if (sheetOpen && blurAllowed) sheetBlur.animateTo(1f, tween(Tokens.sheetBlurMs, easing = Tokens.catalogBlurEasing))
                 else sheetBlur.animateTo(0f, fade(false))
