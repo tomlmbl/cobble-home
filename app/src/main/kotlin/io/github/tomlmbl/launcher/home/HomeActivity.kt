@@ -17,6 +17,7 @@ import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.window.TrustedPresentationThresholds
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
@@ -142,6 +143,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import java.util.function.Consumer
 
 /** Screen shown by the Home activity. */
 private sealed interface Screen {
@@ -1010,7 +1012,35 @@ class HomeActivity : ComponentActivity() {
         })
     }
 
-    /** Opens [app]; Home fades out behind it without delaying the launch. */
+    /**
+     * True from the launch of an app until its window starts covering Home: a cold start, or an app going through a
+     * screen without a window, takes up to half a second. Home stays as it is meanwhile; fading and blurring at the tap
+     * left an empty, blurred Home waiting for the app.
+     */
+    private var opening = false
+    /**
+     * The system reports Home's window as no longer fully shown: the opening animation has just started (45 ms before,
+     * measured on a Pixel). There is no public signal for the animation itself; the loss of focus comes at the tap.
+     */
+    private val presented = Consumer<Boolean> { shown ->
+        if (!shown && opening) {
+            opening = false
+            revealTarget = 0f
+            revealRun++
+        }
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        windowManager.registerTrustedPresentationListener(window.decorView.windowToken, TrustedPresentationThresholds(1f, 1f, 1), mainExecutor, presented)
+    }
+
+    override fun onDetachedFromWindow() {
+        super.onDetachedFromWindow()
+        windowManager.unregisterTrustedPresentationListener(presented)
+    }
+
+    /** Opens [app]; Home fades out behind it once it shows ([opening]), without delaying the launch. */
     private fun launchApp(app: App, bounds: Rect?) {
         if (!launcher.apps.launch(app, bounds)) return
         // The last return's animation and center do not apply to an opening; one still visibly playing reverses as is,
@@ -1020,14 +1050,14 @@ class HomeActivity : ComponentActivity() {
             revealSpec = if (glassShown) Tokens.homeLaunchBlurred else Tokens.homeLaunch
             revealPivot = null
         }
-        revealTarget = 0f
-        revealRun++
+        opening = true
     }
 
     override fun onResume() {
         super.onResume()
         // Launch abandoned without Home being stopped (app failing at start, launch cancelled): Home was fading out
         // and nothing else brings it back.
+        opening = false
         if (revealTarget < 1f) {
             revealTarget = 1f
             revealRun++
@@ -1036,6 +1066,7 @@ class HomeActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
+        opening = false
         observeKeyguard("stop")
         lifecycleScope.launch {
             reveal.snapTo(0f)
