@@ -605,9 +605,11 @@ object Tokens {
      * fade and rise of Home (30 to 55 ms, measured on one Android 16 device). All elements scale around one point at
      * 90 % of the screen height, about where under-display fingerprint sensors sit (their position is not public).
      */
-    val unlockArrival = io.github.tomlmbl.launcher.home.UnlockArrival(
-        durationMs = 800, startScale = 0.9f, alphaMs = 200, staggerMs = 25,
-        startDelayMs = io.github.tomlmbl.launcher.home.unlockShownDelayMs,
+    val unlockArrival = if (io.github.tomlmbl.launcher.home.homeShownLate) io.github.tomlmbl.launcher.home.UnlockArrival(
+        durationMs = 600, startScale = 0.9f, alphaMs = 160, staggerMs = 10, startDelayMs = 250,
+        easing = gestureRevealEasing, pivotY = 0.9f,
+    ) else io.github.tomlmbl.launcher.home.UnlockArrival(
+        durationMs = 800, startScale = 0.9f, alphaMs = 200, staggerMs = 25, startDelayMs = 50,
         easing = gestureRevealEasing, pivotY = 0.9f,
     )
     /** Most elements ranked by the unlock arrival: dock, "Search apps", six favorites, event, date line, clock. */

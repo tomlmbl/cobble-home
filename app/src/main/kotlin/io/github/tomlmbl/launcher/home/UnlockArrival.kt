@@ -21,8 +21,8 @@ import androidx.compose.ui.util.lerp
  * Arrival of Home's elements one by one after an unlock, ranked from the bottom (0) upward; each one fades in over
  * [alphaMs] and grows from [startScale] along [easing] over [durationMs], [staggerMs] after the one below it.
  * The sequence starts [startDelayMs] after Home starts, when SystemUI begins showing it: at once up to Android 17, but
- * only at the end of the keyguard's exit since Android 17 QPR2 (390 to 410 ms measured), which would hide most fades. It then starts a little
- * earlier, so that Home is not empty when shown: the lowest elements are already fading in.
+ * only at the end of the keyguard's exit since Android 17 QPR2 (390 to 410 ms measured), which would hide most fades. There it is
+ * tighter and runs ahead unseen: Home appears with every element already on its way, rather than empty.
  * [UnlockWatch] decides when it
  * plays. Home started behind the keyguard (camera opened over it) plays it unseen, stops, and plays it again at the
  * unlock.
@@ -51,10 +51,12 @@ class UnlockArrival(
     fun totalMs(count: Int): Int = (count - 1).coerceAtLeast(0) * staggerMs + durationMs
 }
 
-/** Start of the arrival after Home starts, set by when SystemUI shows Home after an unlock (see [UnlockArrival]). */
-internal val unlockShownDelayMs: Long
-    // 37.2 as a full SDK level: major version * 100000 + minor version.
-    get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA && Build.VERSION.SDK_INT_FULL >= 37_00_002) 280 else 50
+/**
+ * True where SystemUI shows Home only at the end of the keyguard's exit (see [UnlockArrival]): Android 17 QPR2, 37.2 as
+ * a full SDK level (major version * 100000 + minor version).
+ */
+internal val homeShownLate: Boolean
+    get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA && Build.VERSION.SDK_INT_FULL >= 37_00_002
 
 /**
  * Tells whether Home starts because of an unlock. Up to Android 17, the keyguard still reports itself locked when Home
