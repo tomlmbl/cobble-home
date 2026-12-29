@@ -177,22 +177,30 @@ data class GlassPlacement(val origin: Offset, val size: Size, val scale: Float =
 class GlassGroup(val join: Float)
 
 /**
- * [areas] of one [GlassGroup] (invisible ones left out), joined into vertical runs; opacity of a run: its most
- * opaque area, as the arriving rows appear one after another.
+ * [areas] of one [GlassGroup] joined into vertical runs. Opacity of a run: the mean of its areas, invisible ones
+ * included, so while the rows arrive one after another the block fades in whole rather than growing row by row.
  */
 fun joinedAreas(areas: List<GlassArea>, join: Float): List<GlassArea> {
-    val runs = mutableListOf<GlassArea>()
-    for (a in areas.filter { it.alpha > 0.004f && it.rect.height > 0f }.sortedBy { it.rect.top }) {
-        val last = runs.lastOrNull()
-        if (last == null || a.rect.top - last.rect.bottom > join) { runs += a; continue }
-        val lower = a.rect.bottom >= last.rect.bottom
-        runs[runs.lastIndex] = GlassArea(
-            Rect(minOf(last.rect.left, a.rect.left), last.rect.top, maxOf(last.rect.right, a.rect.right), maxOf(last.rect.bottom, a.rect.bottom)),
-            listOf(last.radii[0], last.radii[1], (if (lower) a else last).radii[2], (if (lower) a else last).radii[3]),
-            maxOf(last.alpha, a.alpha),
+    val runs = mutableListOf<MutableList<GlassArea>>()
+    var bottom = 0f
+    for (a in areas.filter { it.rect.height > 0f }.sortedBy { it.rect.top }) {
+        if (runs.isEmpty() || a.rect.top - bottom > join) {
+            runs += mutableListOf(a)
+            bottom = a.rect.bottom
+        } else {
+            runs.last() += a
+            bottom = maxOf(bottom, a.rect.bottom)
+        }
+    }
+    return runs.map { run ->
+        val first = run.first()
+        val last = run.maxBy { it.rect.bottom }
+        GlassArea(
+            Rect(run.minOf { it.rect.left }, first.rect.top, run.maxOf { it.rect.right }, last.rect.bottom),
+            listOf(first.radii[0], first.radii[1], last.radii[2], last.radii[3]),
+            run.map { it.alpha }.average().toFloat(),
         )
     }
-    return runs
 }
 
 /** Areas of [sources] (computed by [area]), those of a [GlassGroup] joined; elements without a group stay alone. */

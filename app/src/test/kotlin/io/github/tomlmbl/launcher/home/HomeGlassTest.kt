@@ -187,7 +187,7 @@ class HomeGlassTest {
     }
 
     @Test
-    fun aRowApartOrNotYetArrivedSplitsOrShrinksTheBlock() {
+    fun aRowApartSplitsTheBlockAndArrivingRowsFadeItInWhole() {
         val square = List(4) { 0f }
         val top = GlassArea(Rect(0f, 0f, 100f, 60f), listOf(24f, 24f, 0f, 0f), 1f)
         val middle = GlassArea(Rect(0f, 62f, 100f, 122f), square, 1f)
@@ -195,10 +195,10 @@ class HomeGlassTest {
         // Middle row held: out of the group, the block splits above and below its slot.
         val apart = joinedAreas(listOf(top, bottom), join = 3f)
         assertEquals(listOf(top, bottom), apart)
-        // Top row not yet arrived (transparent): left out; the block takes the most opaque row's opacity.
-        val arriving = joinedAreas(listOf(top.copy(alpha = 0f), middle.copy(alpha = 0.4f), bottom), join = 3f)
+        // Top row not yet arrived (transparent): the block is whole already, at the rows' mean opacity.
+        val arriving = joinedAreas(listOf(top.copy(alpha = 0f), middle.copy(alpha = 0.5f), bottom), join = 3f)
         assertEquals(1, arriving.size)
-        assertArea(GlassArea(Rect(0f, 62f, 100f, 184f), listOf(0f, 0f, 24f, 24f), 1f), arriving[0])
+        assertArea(GlassArea(Rect(0f, 0f, 100f, 184f), List(4) { 24f }, 0.5f), arriving[0])
     }
 
     @Test
