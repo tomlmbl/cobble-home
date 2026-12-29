@@ -1,0 +1,3 @@
+- Opening an app: Home stays in place until the app shows, instead of blurring and fading while a slow app starts.
+- Choosing an app for the dock: the dock preview stays readable, without a dark veil behind it.
+- The ring around the chosen slot is visible on light wallpapers too.
