@@ -8,4 +8,4 @@ All versions:
 - The Home button plays the same return as the gesture.
 - The gesture return goes to the right row after a search.
 - Fixed a crash when tapping the clock with some Clock apps.
-- Smoother blur behind sheets.
+- Behind a sheet, Home and the wallpaper blur gradually.

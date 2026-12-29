@@ -36,7 +36,6 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.SeekableTransitionState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -133,9 +132,7 @@ import io.github.tomlmbl.launcher.ui.CatalogMotion
 import io.github.tomlmbl.launcher.ui.LauncherTheme
 import io.github.tomlmbl.launcher.ui.Sheet
 import io.github.tomlmbl.launcher.ui.SheetHost
-import io.github.tomlmbl.launcher.ui.LocalBackdrop
-import io.github.tomlmbl.launcher.ui.backdropSource
-import io.github.tomlmbl.launcher.ui.rememberBackdrop
+import io.github.tomlmbl.launcher.ui.blurredBehindSheet
 import kotlin.math.abs
 import io.github.tomlmbl.launcher.ui.SheetIcon
 import io.github.tomlmbl.launcher.ui.SheetRow
@@ -239,6 +236,9 @@ class HomeActivity : ComponentActivity() {
     /** Home ↔ catalog: progress driven by the finger or animated when [screen] changes. */
     private val deck = CatalogDeck()
     private var overlay by mutableStateOf<Overlay?>(null)
+    /** Behind a sheet, 0 to 1: veil, and blur of the current screen and the wallpaper. Animated in composition. */
+    private val sheetVeil = Animatable(0f)
+    private val sheetBlur = Animatable(0f)
     /** Undoable change from an app menu, offered in its row while the menu stays open. */
     private var undo by mutableStateOf<MenuUndo?>(null)
     /** "Undo" meant for the menu about to open (back from the full-favorites choice). */
@@ -378,25 +378,22 @@ class HomeActivity : ComponentActivity() {
             val blurAllowed = rememberCrossWindowBlurEnabled()
             val glassOn = glassSurface != null && blurAllowed
             SideEffect { glassShown = glassOn }
-            // Sheets: veil and blur of the current screen in Compose (`Backdrop`), above the drawn Home. The wallpaper
-            // blurs under the sheet only, with the glass. Everywhere without it, and behind the slot picker, where Home
-            // fades out and the dock preview needs a calm background: same layer as the catalog, which keeps a minimal
-            // dim, otherwise it is ignored.
-            val sheetBlur = list != null && (overlay != null || current is Screen.DockSlot)
-            val wallpaperBlur = sheetBlur && (!glassOn || current is Screen.DockSlot)
+            // Sheets: everything behind them blurs, under a veil. The current screen in Compose ([blurredBehindSheet]);
+            // the wallpaper by the same layer as the catalog, which keeps a minimal dim, otherwise it is ignored.
             // Gradual appearance and disappearance, instant with reduced animations; the catalog's follow its
             // progress.
-            val sheetLevel by animateFloatAsState(if (sheetBlur) 1f else 0f, fade(sheetBlur), label = "sheetBlur")
-            val wallpaperLevel by animateFloatAsState(
-                if (wallpaperBlur) 1f else 0f,
-                if (wallpaperBlur) tween(Tokens.sheetWallpaperBlurMs, easing = Tokens.catalogBlurEasing) else fade(false), label = "wallpaperBlur",
-            )
+            val sheetOpen = list != null && (overlay != null || current is Screen.DockSlot)
+            LaunchedEffect(sheetOpen) { sheetVeil.animateTo(if (sheetOpen) 1f else 0f, fade(sheetOpen)) }
+            LaunchedEffect(sheetOpen, blurAllowed) {
+                if (sheetOpen && blurAllowed) sheetBlur.animateTo(1f, tween(Tokens.sheetBlurMs, easing = Tokens.catalogBlurEasing))
+                else sheetBlur.animateTo(0f, fade(false))
+            }
             LaunchedEffect(Unit) {
                 var shown = false
                 // Veils drawn in Compose (`WallpaperVeils`): the layer keeps its minimum. A layer dim handed over to a
                 // Compose veil made the opening flicker (updated in different frames).
                 // Blur follows its own curve, the veil that of Home fading out.
-                snapshotFlow { Triple(deck.progress.value, wallpaperLevel, catalogEntry) }.collect { (p, sh, entry) ->
+                snapshotFlow { Triple(deck.progress.value, sheetBlur.value, catalogEntry) }.collect { (p, sh, entry) ->
                     val veil = CatalogMotion.veil(p, entry)
                     val blur = maxOf(CatalogMotion.blur(p), sh)
                     val level = maxOf(veil, blur)
@@ -409,13 +406,10 @@ class HomeActivity : ComponentActivity() {
                     shown = level > 0f
                 }
             }
-            val backdrop = rememberBackdrop()
-            SideEffect { backdrop.glass = if (glassOn) glassSurface?.regions else null }
             // Position of Home's dock, where the slot picker's preview starts from.
             val homeDock = remember { DockAnchor() }
             Box(Modifier.fillMaxSize().background(if (veiled && !catalogBlur && list != null) Tokens.scrim else Color.Transparent)) {
-            CompositionLocalProvider(LocalBackdrop provides backdrop) {
-            Box(Modifier.fillMaxSize().backdropSource(backdrop)) {
+            Box(Modifier.fillMaxSize().blurredBehindSheet { sheetBlur.value }) {
                 val padded = Modifier.safeDrawingPadding().imePadding()
                 // Favorites maximum for the onboarding counter, Home not being displayed yet.
                 if (onboarding) HomeCapacityProbe(config.clockFont, now, eventAllowed) { capacity = it }
@@ -759,7 +753,7 @@ class HomeActivity : ComponentActivity() {
                 }
 
                 // Sheet veil, above the current screen, with its fade.
-                if (sheetLevel > 0f) Box(Modifier.fillMaxSize().background(Tokens.sheetScrim.copy(alpha = Tokens.sheetScrim.alpha * sheetLevel)))
+                Box(Modifier.fillMaxSize().drawBehind { if (sheetVeil.value > 0f) drawRect(Tokens.sheetScrim, alpha = sheetVeil.value) })
 
                 // Slot picker, then the sheets over the current screen.
                 // Each stays composed during its exit: the slot picker slides closed while Home comes back.
@@ -895,7 +889,6 @@ class HomeActivity : ComponentActivity() {
                     }
                 }
                 }
-            }
             }
             }
             }
@@ -1059,8 +1052,9 @@ class HomeActivity : ComponentActivity() {
         gestureReturn.clear(immediate = true)
         // Blur and veil of the catalog and sheets removed right away: their fade only plays with frames, so it would
         // otherwise come back over Home on return.
+        lifecycleScope.launch { sheetVeil.snapTo(0f) }
+        lifecycleScope.launch { sheetBlur.snapTo(0f) }
         window.clearFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND or WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-        glassSurface?.regions?.clearSheet()
         reset()
     }
 

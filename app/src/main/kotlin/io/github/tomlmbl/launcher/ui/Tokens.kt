@@ -153,8 +153,8 @@ object Tokens {
             .compositeOver(colors.surfaceContainer.copy(alpha = if (night) 0.32f else 0.56f))
     }
     val bubbleBackground: Color @Composable @ReadOnlyComposable get() = colors.surfaceContainerHigh
-    /** Full-screen veil behind a sheet: light, Home stays visible; black 24 % under light text, white 16 % under dark text. */
-    val sheetScrim: Color @Composable @ReadOnlyComposable get() = if (darkText) Color.White.copy(alpha = 0.16f) else Color.Black.copy(alpha = 0.24f)
+    /** Full-screen veil behind a sheet, over the blurred screen: black at 32 %, as in Launcher3 on Android 17 QPR2 (light theme). */
+    val sheetScrim = Color.Black.copy(alpha = 0.32f)
     /**
      * Veil in a sheet's shape, under its translucent surface (`color/sheetVeil`): follows the theme, black at 40 % in
      * dark, white at 40 % in light (design value).
@@ -499,10 +499,9 @@ object Tokens {
     /** Curve of the catalog blur radius: slow start, since sharpness changes mostly at small radii (on trial). */
     val catalogBlurEasing = Easing { t -> t * t * (3f - 2f * t) }
     /**
-     * Appearance of the whole wallpaper's blur behind a sheet, where it is not limited to the sheet's shape: on
-     * [catalogBlurEasing] too. The system shows this blur a few frames late: with a fast start it appeared all at once.
+     * Appearance of the blur behind a sheet (current screen and wallpaper), on [catalogBlurEasing] too. The system shows this blur a few frames late: with a fast start it appeared all at once.
      */
-    const val sheetWallpaperBlurMs = 300
+    const val sheetBlurMs = 300
 
     // Durations (`motion/*`).
     const val railMagnifierFadeMs = 150

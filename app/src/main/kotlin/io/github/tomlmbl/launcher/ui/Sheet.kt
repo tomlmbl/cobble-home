@@ -56,7 +56,7 @@ fun Sheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
 }
 
 /**
- * Sheet surface (`Sheet`): blur of the current screen and the wallpaper under a translucent surface, opaque when the
+ * Sheet surface (`Sheet`): translucent over the blurred screen and wallpaper ([blurredBehindSheet]), opaque when the
  * system turns blur off; design handle, padding and corner. Absorbs touches. [fill]: takes the height given by
  * [modifier] (slot picker) rather than its content's.
  */
@@ -65,9 +65,13 @@ fun SheetSurface(modifier: Modifier, fill: Boolean = false, content: @Composable
     val blur = rememberCrossWindowBlurEnabled()
     // Inside a [SheetHost]: appearance, drag and predictive back.
     val motion = LocalSheetMotion.current
-    BackdropBlur(
-        if (blur) LocalBackdrop.current else null, Tokens.sheetShape, Tokens.windowBlur, modifier.sheetMotion(motion),
-        scale = motion?.let { it::backScale },
+    Box(
+        modifier.sheetMotion(motion).then(if (motion == null) Modifier else Modifier.graphicsLayer {
+            val factor = motion.backScale(size)
+            scaleX = factor.scaleX
+            scaleY = factor.scaleY
+            transformOrigin = TransformOrigin(0.5f, 1f)
+        }),
     ) {
         // Veil under the sheet in the design, hence under its surface; useless under the opaque surface.
         if (blur) Box(Modifier.matchParentSize().background(Tokens.sheetVeil, Tokens.sheetShape))
