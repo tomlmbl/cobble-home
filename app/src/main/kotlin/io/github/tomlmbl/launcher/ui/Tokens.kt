@@ -596,7 +596,8 @@ object Tokens {
      * 90 % of the screen height, about where under-display fingerprint sensors sit (their position is not public).
      */
     val unlockArrival = io.github.tomlmbl.launcher.home.UnlockArrival(
-        durationMs = 800, startScale = 0.9f, alphaMs = 200, staggerMs = 25, startDelayMs = 50,
+        durationMs = 800, startScale = 0.9f, alphaMs = 200, staggerMs = 25,
+        startDelayMs = io.github.tomlmbl.launcher.home.unlockShownDelayMs,
         easing = gestureRevealEasing, pivotY = 0.9f,
     )
     /** Most elements ranked by the unlock arrival: dock, "Search apps", six favorites, event, date line, clock. */
