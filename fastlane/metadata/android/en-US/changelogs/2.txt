@@ -1,0 +1,11 @@
+Android 17 QPR2:
+- Frosted glass behind favorites, search, dock and menus.
+- Home and wallpaper blur behind an opening app.
+- Lock an app from its menu, where the system offers it.
+- The unlock animation plays again.
+
+All versions:
+- The Home button plays the same return as the gesture.
+- The gesture return goes to the right row after a search.
+- Fixed a crash when tapping the clock with some Clock apps.
+- Smoother blur behind sheets.
