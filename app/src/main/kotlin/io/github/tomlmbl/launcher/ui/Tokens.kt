@@ -498,6 +498,11 @@ object Tokens {
     const val catalogBlurEnd = 1f
     /** Curve of the catalog blur radius: slow start, since sharpness changes mostly at small radii (on trial). */
     val catalogBlurEasing = Easing { t -> t * t * (3f - 2f * t) }
+    /**
+     * Appearance of the whole wallpaper's blur behind a sheet, where it is not limited to the sheet's shape: on
+     * [catalogBlurEasing] too. The system shows this blur a few frames late: with a fast start it appeared all at once.
+     */
+    const val sheetWallpaperBlurMs = 300
 
     // Durations (`motion/*`).
     const val railMagnifierFadeMs = 150

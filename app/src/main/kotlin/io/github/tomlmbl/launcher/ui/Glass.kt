@@ -310,20 +310,47 @@ fun Modifier.glass(rank: Int, group: GlassGroup? = null, area: (Rect) -> GlassAr
 /**
  * Areas shown on the single glass surface, which successive screens send to (Home, the favorites editor; both are
  * composed during a screen transition, and the leaving one is disposed after the new one has sent its areas). The last
- * screen to send areas owns them: another screen's empty list or disposal leaves them. Only changes reach [apply], so
- * a still screen sets nothing.
+ * screen to send areas owns them: another screen's empty list or disposal leaves them. A sheet over the screen has
+ * its own area, added after the screen's ([sheet]). Only changes reach [apply], so a still screen sets nothing.
  */
 class GlassRegions(private val apply: (List<GlassArea>) -> Unit) {
     private var owner: Any? = null
+    private var screen: List<GlassArea> = emptyList()
+    private var sheetOwner: Any? = null
+    private var sheet: GlassArea? = null
     private var shown: List<GlassArea> = emptyList()
 
     fun show(sender: Any, areas: List<GlassArea>) {
-        val visible = areas.filter { it.alpha > 0.004f && it.blur > 0.01f && it.rect.width > 0f && it.rect.height > 0f }
+        val visible = areas.filter { it.visible }
         if (visible.isEmpty() && sender !== owner) return
         owner = if (visible.isEmpty()) null else sender
-        if (visible == shown) return
-        shown = visible
-        apply(visible)
+        screen = visible
+        send()
+    }
+
+    /** Blurs the wallpaper under a sheet, in its shape [area]; null: no sheet. Same ownership rule as [show]. */
+    fun sheet(sender: Any, area: GlassArea?) {
+        val visible = area?.takeIf { it.visible }
+        if (visible == null && sender !== sheetOwner) return
+        sheetOwner = if (visible == null) null else sender
+        sheet = visible
+        send()
+    }
+
+    /** Removes the sheet's area, whoever sent it: Home stops and closes its sheets without drawing. */
+    fun clearSheet() {
+        sheetOwner = null
+        sheet = null
+        send()
+    }
+
+    private val GlassArea.visible get() = alpha > 0.004f && blur > 0.01f && rect.width > 0f && rect.height > 0f
+
+    private fun send() {
+        val all = screen + listOfNotNull(sheet)
+        if (all == shown) return
+        shown = all
+        apply(all)
     }
 
     /** [sender] leaves: its areas, if still shown, are removed. */

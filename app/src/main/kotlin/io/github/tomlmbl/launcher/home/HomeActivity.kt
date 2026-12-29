@@ -373,18 +373,30 @@ class HomeActivity : ComponentActivity() {
             // wallpaper; veil only when the system turns blur off. SurfaceFlinger ignores this layer without a dim.
             val blurBehind = with(LocalDensity.current) { Tokens.windowBlur.roundToPx() }
             val catalogBlur = current is Screen.Catalog && list != null
-            // Sheets: same layer, which blurs the wallpaper; veil and blur of the current screen in Compose
-            // (`Backdrop`), above the drawn Home. The layer keeps a minimal dim, otherwise it is ignored.
+            // Frosted glass behind Home's elements and the favorites editor's rows, while the system allows blur; the
+            // translucent surfaces otherwise.
+            val blurAllowed = rememberCrossWindowBlurEnabled()
+            val glassOn = glassSurface != null && blurAllowed
+            SideEffect { glassShown = glassOn }
+            // Sheets: veil and blur of the current screen in Compose (`Backdrop`), above the drawn Home. The wallpaper
+            // blurs under the sheet only, with the glass. Everywhere without it, and behind the slot picker, where Home
+            // fades out and the dock preview needs a calm background: same layer as the catalog, which keeps a minimal
+            // dim, otherwise it is ignored.
             val sheetBlur = list != null && (overlay != null || current is Screen.DockSlot)
+            val wallpaperBlur = sheetBlur && (!glassOn || current is Screen.DockSlot)
             // Gradual appearance and disappearance, instant with reduced animations; the catalog's follow its
             // progress.
             val sheetLevel by animateFloatAsState(if (sheetBlur) 1f else 0f, fade(sheetBlur), label = "sheetBlur")
+            val wallpaperLevel by animateFloatAsState(
+                if (wallpaperBlur) 1f else 0f,
+                if (wallpaperBlur) tween(Tokens.sheetWallpaperBlurMs, easing = Tokens.catalogBlurEasing) else fade(false), label = "wallpaperBlur",
+            )
             LaunchedEffect(Unit) {
                 var shown = false
                 // Veils drawn in Compose (`WallpaperVeils`): the layer keeps its minimum. A layer dim handed over to a
                 // Compose veil made the opening flicker (updated in different frames).
                 // Blur follows its own curve, the veil that of Home fading out.
-                snapshotFlow { Triple(deck.progress.value, sheetLevel, catalogEntry) }.collect { (p, sh, entry) ->
+                snapshotFlow { Triple(deck.progress.value, wallpaperLevel, catalogEntry) }.collect { (p, sh, entry) ->
                     val veil = CatalogMotion.veil(p, entry)
                     val blur = maxOf(CatalogMotion.blur(p), sh)
                     val level = maxOf(veil, blur)
@@ -398,11 +410,7 @@ class HomeActivity : ComponentActivity() {
                 }
             }
             val backdrop = rememberBackdrop()
-            // Frosted glass behind Home's elements and the favorites editor's rows, while the system allows blur; the
-            // translucent surfaces otherwise.
-            val blurAllowed = rememberCrossWindowBlurEnabled()
-            val glassOn = glassSurface != null && blurAllowed
-            SideEffect { glassShown = glassOn }
+            SideEffect { backdrop.glass = if (glassOn) glassSurface?.regions else null }
             // Position of Home's dock, where the slot picker's preview starts from.
             val homeDock = remember { DockAnchor() }
             Box(Modifier.fillMaxSize().background(if (veiled && !catalogBlur && list != null) Tokens.scrim else Color.Transparent)) {
@@ -1049,6 +1057,7 @@ class HomeActivity : ComponentActivity() {
         // Blur and veil of the catalog and sheets removed right away: their fade only plays with frames, so it would
         // otherwise come back over Home on return.
         window.clearFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND or WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+        glassSurface?.regions?.clearSheet()
         reset()
     }
 

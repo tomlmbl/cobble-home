@@ -4,6 +4,7 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.layout.ScaleFactor
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import io.github.tomlmbl.launcher.ui.GlassArea
@@ -21,6 +22,7 @@ import io.github.tomlmbl.launcher.ui.contactRowArea
 import io.github.tomlmbl.launcher.ui.glassAreas
 import io.github.tomlmbl.launcher.ui.joinedAreas
 import io.github.tomlmbl.launcher.ui.moved
+import io.github.tomlmbl.launcher.ui.sheetArea
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -233,5 +235,45 @@ class HomeGlassTest {
         val sender = Any()
         regions.show(sender, listOf(GlassArea.of(Rect(0f, 0f, 100f, 50f), List(4) { 0f }, alpha = 0f), GlassArea.of(Rect(0f, 0f, 0f, 50f), List(4) { 0f })))
         assertEquals(emptyList<List<GlassArea>>(), applied)
+    }
+
+    @Test
+    fun aSheetAddsItsAreaToTheScreensAndLeavesWithoutTouchingThem() {
+        val applied = mutableListOf<List<GlassArea>>()
+        val regions = GlassRegions { applied += it }
+        val home = Any()
+        val sheet = Any()
+        val row = GlassArea.of(Rect(0f, 0f, 100f, 50f), List(4) { 0f })
+        val under = GlassArea.of(Rect(0f, 200f, 100f, 400f), listOf(28f, 28f, 0f, 0f))
+        regions.show(home, listOf(row))
+        regions.sheet(sheet, under)
+        assertEquals(listOf(row, under), applied.last())
+        // The same area again sends nothing; the screen changing keeps the sheet's.
+        regions.sheet(sheet, under)
+        assertEquals(2, applied.size)
+        regions.show(home, emptyList())
+        assertEquals(listOf(under), applied.last())
+        regions.show(home, listOf(row))
+        // Another sheet leaving does not remove this one.
+        regions.sheet(Any(), null)
+        assertEquals(listOf(row, under), applied.last())
+        regions.sheet(sheet, null)
+        assertEquals(listOf(row), applied.last())
+        regions.sheet(sheet, under)
+        regions.clearSheet()
+        assertEquals(listOf(row), applied.last())
+    }
+
+    @Test
+    fun aSheetShrinksFromTheMiddleOfItsBottomEdge() {
+        val corners = listOf(20f, 20f, 0f, 0f)
+        assertArea(
+            GlassArea(Rect(0f, 300f, 100f, 500f), listOf(20f, 20f, 0f, 0f), 1f),
+            sheetArea(Offset(0f, 300f), Size(100f, 200f), null, corners),
+        )
+        assertArea(
+            GlassArea(Rect(10f, 320f, 90f, 500f), listOf(16f, 16f, 0f, 0f), 1f),
+            sheetArea(Offset(0f, 300f), Size(100f, 200f), ScaleFactor(0.8f, 0.9f), corners),
+        )
     }
 }
