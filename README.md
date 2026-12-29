@@ -23,6 +23,10 @@ No tracking, free and open source.</p>
 - **Profiles:** none, or three picked from a list (for example Work, Home, Out). Each profile has a dock of three apps
   you choose. Only the dock changes with the profile.
 - **Profile switching:** manual, or automatic from saved Wi-Fi networks (below). Automatic switching can be turned off.
+- **Frosted glass** on Android 17 QPR2 and later: the wallpaper blurs behind the favorites, the dock and menus. Plain
+  translucent surfaces elsewhere.
+- **App lock** (Android 17 QPR2 and later): *Lock app* in an app's menu opens the system's app lock, where the system
+  offers it.
 - **Not included:** widgets, icon packs, configurable gestures, usage-based suggestions.
 
 All apps remain reachable without network and without any optional permission.
@@ -51,12 +55,12 @@ A manual choice holds until the next saved network. Automatic switching can be t
 <p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/search-dark.gif">
-  <img src=".github/assets/search-light.gif" width="250" alt="Screen recording: tapping Search apps on the home screen opens the keyboard; typing f, i, r puts Firefox first, next to the search field, and opening it launches the browser.">
+  <img src=".github/assets/search-light.gif" width="250" alt="Screen recording: tapping Search apps on the home screen opens the keyboard; typing m, a, p leaves Maps alone next to the search field, and tapping it opens the app.">
 </picture>
 &nbsp;
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/rail-dark.gif">
-  <img src=".github/assets/rail-light.gif" width="250" alt="Screen recording of the app list: a thumb slides down the alphabet on the right edge from A to I; a large letter follows the thumb and the list jumps to each letter.">
+  <img src=".github/assets/rail-light.gif" width="250" alt="Screen recording of the app list: a thumb slides down the alphabet on the right edge from A to L; a large letter follows the thumb and the list jumps to each letter.">
 </picture>
 </p>
 

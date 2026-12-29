@@ -24,7 +24,7 @@ const ROWS = [SCREENS.slice(0, 2), SCREENS.slice(2)];
 const W = 270, GAP = 28, PAD = 24, LABEL = 56, ROW_GAP = 28;
 // Every row spans the width of the widest one: fewer screens means larger screens.
 const inner = Math.max(...ROWS.map(r => r.length)) * (W + GAP) - GAP;
-const size = r => { const w = (inner - (r.length - 1) * GAP) / r.length; return [w, Math.round(w * 2412 / 1080)]; };
+const size = r => { const w = (inner - (r.length - 1) * GAP) / r.length; return [w, Math.round(w * 2404 / 1080)]; };
 const width = PAD * 2 + inner;
 const height = PAD * 2 + ROWS.reduce((h, r) => h + size(r)[1] + LABEL, 0) + (ROWS.length - 1) * ROW_GAP;
 
