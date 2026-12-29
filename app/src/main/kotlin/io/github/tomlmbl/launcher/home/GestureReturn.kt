@@ -59,6 +59,9 @@ class ReturnTargets {
 
     operator fun get(appId: String): ReturnTarget? = targets[appId]?.second
 
+    /** The placed element [asked] returns to (see [returnMatch]). */
+    fun match(asked: String): String? = returnMatch(asked, targets.entries.sortedBy { it.value.second.bounds.top }.map { it.key })
+
     fun put(appId: String, target: ReturnTarget, owner: Any) {
         targets[appId] = owner to target
         onPut?.invoke(appId)
@@ -69,6 +72,17 @@ class ReturnTargets {
         if (targets[appId]?.first === owner) targets.remove(appId)
     }
 }
+
+/**
+ * Element an app identified by [asked] returns to, among those [placed] on Home from top to bottom: its own, otherwise
+ * the first one of the same app and profile. The system names the activity the task was started with, which is not the
+ * launcher entry when the app was opened from a notification, a link or another app.
+ */
+internal fun returnMatch(asked: String, placed: List<String>): String? =
+    if (asked in placed) asked else placed.firstOrNull { sameApp(asked, it) }
+
+/** Same profile and package, whatever the activity (see `AppRepository.idOf`). */
+private fun sameApp(a: String, b: String) = a.substringBefore('/') == b.substringBefore('/')
 
 val LocalReturnTargets = staticCompositionLocalOf<ReturnTargets?> { null }
 
@@ -111,27 +125,35 @@ class GestureReturn(private val activity: Activity, private val targets: ReturnT
         val component = extras.getParcelable(Intent.EXTRA_COMPONENT_NAME, ComponentName::class.java)
         val user = extras.getParcelable(Intent.EXTRA_USER, UserHandle::class.java)
         val callback = extras.getParcelable(EXTRA_REMOTE_CALLBACK, Message::class.java)
+        // Several apps on screen (split screen): the system asks for no reply.
+        if (!extras.getBoolean(EXTRA_ENABLE, true)) return
         if (component == null || user == null || callback?.replyTo == null) return
-        val appId = idOf(component, user)
+        val asked = idOf(component, user)
         clear(immediate = true)
-        val target = targets[appId]
+        val appId = targets.match(asked)
+        val target = appId?.let { targets[it] }
         if (target != null) {
             show(appId, target, callback)
         } else {
-            pending = appId to callback
-            targets.onPut = { id -> if (id == appId) placed(id) }
+            pending = asked to callback
+            targets.onPut = { id -> if (returnMatch(asked, listOf(id)) != null) placed() }
             main.postDelayed(timeout, Tokens.gestureReturnTimeoutMs)
         }
     }
 
-    private fun placed(appId: String) {
-        val (id, callback) = pending ?: return
-        val target = targets[id] ?: return
+    private fun placed() {
+        val (asked, callback) = pending ?: return
         pending = null
         targets.onPut = null
         main.removeCallbacks(timeout)
-        // Called during Home's layout: the view is added afterwards, to be laid out in the next pass.
-        showing = Runnable { showing = null; show(appId, target, callback) }.also { main.post(it) }
+        // Called during Home's layout: the view is added afterwards, to be laid out in the next pass, once every
+        // element is placed.
+        showing = Runnable {
+            showing = null
+            val appId = targets.match(asked)
+            val target = appId?.let { targets[it] }
+            if (target != null) show(appId, target, callback)
+        }.also { main.post(it) }
     }
 
     private fun show(appId: String, target: ReturnTarget, callback: Message) {
@@ -223,12 +245,13 @@ class GestureReturn(private val activity: Activity, private val targets: ReturnT
         fun isGesture(intent: Intent): Boolean = intent.hasExtra(EXTRA_CONTRACT)
 
         private const val TAG = "GestureReturn"
-        // GestureNavContract keys (Launcher3, android-16.0.0_r1).
+        // GestureNavContract keys (Launcher3, android-16.0.0_r1; the last one since Android 17 QPR2).
         private const val EXTRA_CONTRACT = "gesture_nav_contract_v1"
         private const val EXTRA_ICON_POSITION = "gesture_nav_contract_icon_position"
         private const val EXTRA_ICON_SURFACE = "gesture_nav_contract_surface_control"
         private const val EXTRA_REMOTE_CALLBACK = "android.intent.extra.REMOTE_CALLBACK"
         private const val EXTRA_ON_FINISH_CALLBACK = "gesture_nav_contract_finish_callback"
+        private const val EXTRA_ENABLE = "gesture_nav_contract_enable"
     }
 }
 

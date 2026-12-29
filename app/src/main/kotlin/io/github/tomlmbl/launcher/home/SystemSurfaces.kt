@@ -79,8 +79,16 @@ fun expandNotificationShade(context: Context) {
     }
 }
 
-/** Tapping the clock opens the system Clock app; nothing if none handles it. */
-fun openClockApp(context: Context) = startQuietly(context, Intent(AlarmClock.ACTION_SHOW_ALARMS))
+/**
+ * Tapping the clock opens the system Clock app; nothing if none handles it. Some Clock apps (AOSP's) keep their alarm
+ * list behind a permission: they then open on their own first screen.
+ */
+fun openClockApp(context: Context) {
+    val alarms = Intent(AlarmClock.ACTION_SHOW_ALARMS)
+    if (startQuietly(context, alarms)) return
+    val clock = context.packageManager.resolveActivity(alarms, 0)?.activityInfo?.packageName ?: return
+    context.packageManager.getLaunchIntentForPackage(clock)?.let { startQuietly(context, it) }
+}
 
 /** System wallpaper picker. */
 fun openWallpaperPicker(context: Context) = startQuietly(context, Intent(Intent.ACTION_SET_WALLPAPER))
@@ -88,11 +96,14 @@ fun openWallpaperPicker(context: Context) = startQuietly(context, Intent(Intent.
 /** The app's page in system settings (calendar, location). */
 fun appDetailsIntent(packageName: String) = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
 
-/** Opens [intent]; nothing but a log line if no app handles it. Shared with the panel. */
-fun startQuietly(context: Context, intent: Intent) {
-    try {
-        context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    } catch (e: ActivityNotFoundException) {
-        Log.w(TAG, "no handler: ${intent.action}")
-    }
+/** Opens [intent]; false, with nothing but a log line, if no app handles it or it refuses. Shared with the panel. */
+fun startQuietly(context: Context, intent: Intent): Boolean = try {
+    context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    true
+} catch (e: ActivityNotFoundException) {
+    Log.w(TAG, "no handler: ${intent.action}")
+    false
+} catch (e: SecurityException) {
+    Log.w(TAG, "refused: ${intent.action}")
+    false
 }
