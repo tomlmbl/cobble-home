@@ -19,7 +19,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.draw.drawBehind
@@ -361,6 +365,20 @@ class GlassSurface(context: Context, private val radiusPx: Float) {
             )
         })
     }
+}
+
+/**
+ * Frosted glass under a floating menu, in its own window: fills the parent, which the window wraps, and blurs what is
+ * below that window (Home and the wallpaper) in the menu's shape. [area] maps the parent's bounds to the menu at the
+ * current frame.
+ */
+@Composable
+fun BoxScope.MenuGlass(area: (Rect) -> GlassArea) {
+    val context = LocalContext.current
+    val radius = with(LocalDensity.current) { Tokens.glassBlur.toPx() }
+    val surface = remember(context, radius) { GlassSurface(context, radius) }
+    AndroidView({ surface.view }, Modifier.matchParentSize())
+    Spacer(Modifier.matchParentSize().graphicsLayer().drawBehind { surface.regions.show(surface, listOf(area(Rect(Offset.Zero, size)))) })
 }
 
 /**

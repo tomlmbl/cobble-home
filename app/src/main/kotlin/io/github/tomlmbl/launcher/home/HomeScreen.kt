@@ -45,6 +45,7 @@ import io.github.tomlmbl.launcher.ui.GlassGroup
 import io.github.tomlmbl.launcher.ui.GlassHomeMotion
 import io.github.tomlmbl.launcher.ui.LocalGlass
 import io.github.tomlmbl.launcher.ui.LocalGlassAlpha
+import io.github.tomlmbl.launcher.ui.MenuGlass
 import io.github.tomlmbl.launcher.ui.contactRowArea
 import io.github.tomlmbl.launcher.ui.glass
 import io.github.tomlmbl.launcher.ui.groove
@@ -681,7 +682,17 @@ fun ContextMenu(at: Offset, items: List<MenuItem>, onDismiss: () -> Unit) {
         properties = PopupProperties(focusable = true),
     ) {
         OnSurface {
-            // `Menu`: 240 dp, 48 dp rows, icon and label, `Elevation/Menu` shadow.
+            // `Menu`: 240 dp, 48 dp rows, icon and label; frosted glass where shown, otherwise opaque with the
+            // `Elevation/Menu` shadow, which would show through the glass.
+            val glass = LocalGlass.current != null
+            val density = LocalDensity.current
+            val inset = with(density) { Tokens.menuElevation.toPx() }
+            val radius = with(density) { Tokens.menuRadius.toPx() }
+            Box {
+            if (glass) MenuGlass { bounds ->
+                GlassArea.of(bounds.deflate(inset), List(4) { radius }, alpha.coerceIn(0f, 1f))
+                    .scaled(scale, Offset(bounds.width * origin[0], bounds.height * origin[1]))
+            }
             Column(
                 Modifier
                     .graphicsLayer {
@@ -692,8 +703,8 @@ fun ContextMenu(at: Offset, items: List<MenuItem>, onDismiss: () -> Unit) {
                     }
                     .padding(Tokens.menuElevation)
                     .width(Tokens.menuWidth)
-                    .shadow(Tokens.menuElevation, Tokens.menuShape)
-                    .background(Tokens.menuBackground, Tokens.menuShape)
+                    .then(if (glass) Modifier else Modifier.shadow(Tokens.menuElevation, Tokens.menuShape))
+                    .background(if (glass) Tokens.menuGlassBackground else Tokens.menuBackground, Tokens.menuShape)
                     .padding(vertical = Tokens.Space.m),
             ) {
                 items.forEach { item ->
@@ -712,6 +723,7 @@ fun ContextMenu(at: Offset, items: List<MenuItem>, onDismiss: () -> Unit) {
                         BasicText(item.label, style = Tokens.sheetBody)
                     }
                 }
+            }
             }
         }
     }

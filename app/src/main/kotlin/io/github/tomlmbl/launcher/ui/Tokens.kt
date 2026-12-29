@@ -135,6 +135,15 @@ object Tokens {
     /** Sheet over the blur (`color/surfaceContainerLowBlurred`); [sheetBackground] is opaque when blur is off. */
     val sheetBlurredBackground: Color @Composable @ReadOnlyComposable get() = colors.surfaceContainerLow.copy(alpha = 0.72f)
     val menuBackground: Color @Composable @ReadOnlyComposable get() = colors.surfaceContainer
+    /**
+     * Menu over frosted glass, as the system launcher's on Android 17 QPR2: panel color at 32 % in dark, 56 % in light,
+     * under an accent tone (20 in dark, 90 in light) at 50 %.
+     */
+    val menuGlassBackground: Color @Composable @ReadOnlyComposable get() {
+        val night = isSystemInDarkTheme()
+        return (if (night) colors.onPrimary else colors.primaryContainer).copy(alpha = 0.5f)
+            .compositeOver(colors.surfaceContainer.copy(alpha = if (night) 0.32f else 0.56f))
+    }
     val bubbleBackground: Color @Composable @ReadOnlyComposable get() = colors.surfaceContainerHigh
     /** Full-screen veil behind a sheet: light, Home stays visible; black 24 % under light text, white 16 % under dark text. */
     val sheetScrim: Color @Composable @ReadOnlyComposable get() = if (darkText) Color.White.copy(alpha = 0.16f) else Color.Black.copy(alpha = 0.24f)
@@ -445,7 +454,8 @@ object Tokens {
     // Radii (`radius/*`).
     /** `radius/sheet`. */
     val sheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
-    val menuShape = RoundedCornerShape(16.dp)
+    val menuRadius = 16.dp
+    val menuShape = RoundedCornerShape(menuRadius)
     val highlightShape = RoundedCornerShape(16.dp)
     /** `radius/undoBar`. */
     val undoBarShape = RoundedCornerShape(16.dp)
