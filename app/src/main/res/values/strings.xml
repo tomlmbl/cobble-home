@@ -67,6 +67,8 @@
     <string name="profile_workout">Workout</string>
     <string name="profile_travel">Travel</string>
     <string name="profile_indicator">Profile: %1$s. Change profile</string>
+    <string name="next_profile">Next profile</string>
+    <string name="previous_profile">Previous profile</string>
     <string name="add_to_dock_slot">Add app to %1$s dock, slot %2$d</string>
     <string name="step_of">Step %1$d of %2$d</string>
     <string name="choose_profiles">Choose your 3 profiles</string>

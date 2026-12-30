@@ -55,10 +55,8 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.background
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import io.github.tomlmbl.launcher.ui.GlassArea
-import io.github.tomlmbl.launcher.ui.LocalGlassAlpha
 import io.github.tomlmbl.launcher.ui.contactDiscArea
 import io.github.tomlmbl.launcher.ui.glass
 import androidx.compose.ui.res.stringResource
@@ -73,7 +71,6 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import io.github.tomlmbl.launcher.ui.LocalSheetMotion
 import io.github.tomlmbl.launcher.ui.ScreenTransitions
-import io.github.tomlmbl.launcher.ui.contactDisc
 import io.github.tomlmbl.launcher.ui.contactProgress
 import io.github.tomlmbl.launcher.ui.deferredPress
 import io.github.tomlmbl.launcher.ui.pressScale
@@ -88,6 +85,25 @@ import io.github.tomlmbl.launcher.ui.SheetRow
 import io.github.tomlmbl.launcher.ui.SheetSurface
 import io.github.tomlmbl.launcher.ui.SheetTitle
 import io.github.tomlmbl.launcher.ui.Tokens
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.runtime.key
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Rect as ComposeRect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.util.lerp
+import kotlin.math.roundToInt
 
 @Composable
 fun profileLabel(profile: Profile): String = stringResource(
@@ -149,104 +165,240 @@ fun DockChoicePreview(apps: List<App>, icon: ThemedIcons, modifier: Modifier = M
 }
 
 /**
- * Dock of the active profile: three fixed slots, themed icons. An empty slot, or one whose app is gone, shows "+".
- * Tapping "+" or long-pressing a slot opens the picker.
+ * Dock of the profile shown by [switch]: three fixed slots, themed icons. An empty slot, or one whose app is gone, shows
+ * "+". Tapping "+" or long-pressing a slot opens the picker. [profiles]: the chosen ones, whose icons are loaded ahead
+ * so that none is missing during a switch.
  */
 @Composable
 fun DockRow(
-    profile: Profile,
-    dock: Dock,
+    switch: DockSwitch,
+    profiles: List<Profile>,
+    dock: (Profile) -> Dock,
     installed: Map<String, App>,
     icon: ThemedIcons,
     onLaunch: (App, Rect?) -> Unit,
     onSlot: (Int) -> Unit,
-    slotModifier: (Int) -> Modifier = { Modifier },
-    /** Opacity of slot [index] (profile switch), for its glass. */
-    slotAlpha: (Int) -> Float = { 1f },
+    modifier: Modifier = Modifier,
 ) {
-    val name = profileLabel(profile)
-    val groupAlpha = LocalGlassAlpha.current
-    Row(horizontalArrangement = Arrangement.spacedBy(Tokens.dockSpacing)) {
-        dock.slots.forEachIndexed { index, slot ->
-            val app = slot?.let { installed[it.appId] }
-            CompositionLocalProvider(LocalGlassAlpha provides { groupAlpha() * slotAlpha(index) }) {
-            Box(slotModifier(index)) { if (app == null) {
-                val add = stringResource(R.string.add_to_dock_slot, name, index + 1)
-                val interaction = remember { MutableInteractionSource() }
-                Box(
-                    Modifier
-                        .size(Tokens.dockSlotSize)
-                        // Long press consumed here: it must not open the Home menu.
-                        .combinedClickable(interaction, indication = null, onClickLabel = add, onLongClick = { onSlot(index) }) { onSlot(index) }
-                        .pressedIn(deferredPress(interaction), CircleShape)
-                        .pressScale(interaction, Offset(0.5f, 0.5f))
-                        .semantics { contentDescription = add },
-                    contentAlignment = Alignment.Center,
-                ) { EmptySlotIcon() }
-            } else {
-                DockIcon(app, icon, onLaunch, onReplace = { onSlot(index) })
-            } }
-            }
+    val app = { profile: Profile, index: Int -> dock(profile).slots[index]?.let { installed[it.appId] } }
+    val veil = Tokens.homeSurfaceStrong
+    val glyphs = HashMap<String, ImageBitmap?>()
+    for (profile in (profiles + switch.shown).distinct()) repeat(Dock.SIZE) { index ->
+        app(profile, index)?.takeIf { it.id !in glyphs }?.let { a -> key(a.id) { glyphs[a.id] = themedIcon(a, icon, disc = Color.Transparent) } }
+    }
+    SideEffect { switch.appAt = { profile, index -> app(profile, index)?.id } }
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(Tokens.dockSpacing)) {
+        repeat(Dock.SIZE) { index ->
+            DockSlot(switch, index, { app(it, index) }, { glyphs[it.id] }, veil, icon, onLaunch, onSlot = { onSlot(index) })
         }
     }
 }
 
+/**
+ * One slot. Its disc (frosted glass where shown) and what it shows are drawn from one geometry, [area], which the glass
+ * follows too: a single disc, hence a single blur region, whatever the switch.
+ */
 @Composable
-private fun DockIcon(app: App, icon: ThemedIcons, onLaunch: (App, Rect?) -> Unit, onReplace: () -> Unit) {
-    // Disc at Home's strong surface level (frosted glass where shown), drawn in the icon.
-    val veil = Tokens.homeSurfaceStrong
-    val image = themedIcon(app, icon, disc = veil)
+private fun DockSlot(
+    switch: DockSwitch,
+    index: Int,
+    appOf: (Profile) -> App?,
+    glyph: (App) -> ImageBitmap?,
+    veil: Color,
+    icon: ThemedIcons,
+    onLaunch: (App, Rect?) -> Unit,
+    onSlot: () -> Unit,
+) {
+    val app = appOf(switch.shown)
+    val slot = switch.slots[index]
     var bounds by remember { mutableStateOf<Rect?>(null) }
-    val replace = stringResource(R.string.replace)
-    val paused = stringResource(R.string.paused)
     val interaction = remember { MutableInteractionSource() }
-    val progress = contactProgress(deferredPress(interaction))
+    val press = deferredPress(interaction)
+    val contact = contactProgress(press)
     val density = LocalDensity.current
     val discPx = with(density) { Tokens.dockIconSize.toPx() }
     val squarePx = with(density) { Tokens.contactDockRadius.toPx() }
+    val ring = Tokens.onWallpaperMuted
+    val plus = rememberTextMeasurer().measure("+", Tokens.favorite.copy(shadow = null))
+    val targets = LocalReturnTargets.current
+
+    // The two contents and how far the second one has come in; the same app in both profiles counts as one.
+    fun swiped() = switch.swipe?.takeIf { appOf(it.from)?.id != appOf(it.to)?.id }
+    fun discAlpha(): Float {
+        val swipe = switch.swipe
+        val old = slot.leaving
+        return when {
+            swipe != null -> discShare(appOf(swipe.from) != null, appOf(swipe.to) != null, switch.roll(index))
+            old != null -> discShare(appOf(old.profile) != null, appOf(slot.current.profile) != null, slot.current.alpha.value)
+            else -> if (appOf(slot.current.profile) != null) 1f else 0f
+        }
+    }
+    fun area(size: ComposeRect): GlassArea {
+        val tight = if (switch.swipe == null) slot.squeeze.value else 0f
+        val touched = if (app != null) contact.value else 0f
+        val scale = 1f - Tokens.dockSwitchSqueeze * tight
+        val disc = contactDiscArea(size, discPx * scale, squarePx * scale, maxOf(touched, tight))
+        val shift = if (swiped() != null) switch.shove(index) * density.density else 0f
+        return disc.copy(rect = disc.rect.translate(shift, 0f), alpha = discAlpha())
+    }
+
+    val label = if (app == null) stringResource(R.string.add_to_dock_slot, profileLabel(switch.shown), index + 1) else app.label
+    val replace = stringResource(R.string.replace)
+    val paused = stringResource(R.string.paused)
     Box(
         Modifier
             .size(Tokens.dockSlotSize)
-            .glass(rank = 0) { bounds -> contactDiscArea(bounds, discPx, squarePx, progress.value) }
-            .onGloballyPositioned { c ->
-                bounds = c.windowRect()
-            }
-            .combinedClickable(interaction, indication = null, onLongClickLabel = replace, onLongClick = onReplace) { onLaunch(app, bounds) }
-            // Touch feedback: the disc becomes a rounded square, instead of a ripple and a shrink.
-            .contactDisc({ progress.value }, { veil }, Tokens.dockIconSize)
+            .glass(rank = 0) { area(it) }
+            .onGloballyPositioned { bounds = it.windowRect() }
+            // Long press consumed here: it must not open the Home menu.
+            .combinedClickable(
+                interaction, indication = null,
+                onClickLabel = if (app == null) label else null,
+                onLongClickLabel = if (app == null) null else replace,
+                onLongClick = onSlot,
+            ) { if (app == null) onSlot() else onLaunch(app, bounds) }
             .semantics {
-                contentDescription = app.label
-                if (app.paused) stateDescription = paused
-                customActions = listOf(CustomAccessibilityAction(replace) { onReplace(); true })
-            }
-            .alpha(if (app.paused) Tokens.disabledAlpha else 1f),
-        contentAlignment = Alignment.Center,
+                contentDescription = label
+                if (app?.paused == true) stateDescription = paused
+                if (app != null) customActions = listOf(CustomAccessibilityAction(replace) { onSlot(); true })
+            },
     ) {
-        image?.let { Image(it, contentDescription = null, modifier = Modifier.size(Tokens.dockIconSize).returnTarget(app.id, ReturnLook.Icon(it))) }
+        // The app's return target: its full icon, disc included. Keyed on the app, whose place it registers.
+        if (app != null) key(app.id) {
+            themedIcon(app, icon, disc = veil)?.let { Spacer(Modifier.matchParentSize().returnTarget(app.id, ReturnLook.Icon(it))) }
+        } else Box(Modifier.matchParentSize().pressedIn(press, CircleShape))
+        Spacer(
+            Modifier
+                .matchParentSize()
+                // Replaced by the return surface during a gesture return.
+                .graphicsLayer { alpha = if (app != null && targets?.hidden == app.id) 0f else 1f }
+                .then(if (app == null) Modifier.pressScale(interaction, Offset(0.5f, 0.5f)) else Modifier)
+                .drawBehind {
+                    val at = area(ComposeRect(Offset.Zero, size))
+                    val corner = CornerRadius(at.radii[0])
+                    val dim = if (app?.paused == true) Tokens.disabledAlpha else 1f
+                    val touched = if (app != null) contact.value.coerceIn(0f, 1f) else 0f
+                    // Veil doubled on touch: a second coat over the first.
+                    val coat = 1f - (1f - veil.alpha) * (1f - veil.alpha * touched)
+                    if (at.alpha > 0f) drawRoundRect(veil.copy(alpha = coat * at.alpha * dim), at.rect.topLeft, at.rect.size, corner)
+                    if (at.alpha < 1f) {
+                        val w = Tokens.emptySlotBorder.toPx()
+                        drawRoundRect(ring, at.rect.topLeft + Offset(w / 2, w / 2), Size(at.rect.width - w, at.rect.height - w), CornerRadius((at.radii[0] - w / 2).coerceAtLeast(0f)), Stroke(w), (1f - at.alpha) * ring.alpha)
+                    }
+                    fun face(profile: Profile, alpha: Float, scale: Float, offset: Offset, degrees: Float) {
+                        if (alpha <= 0f) return
+                        val shown = appOf(profile)
+                        withTransform({
+                            translate(offset.x, offset.y)
+                            rotate(degrees, center)
+                            scale(scale, scale, center)
+                        }) {
+                            if (shown == null) drawText(plus, topLeft = Offset(center.x - plus.size.width / 2f, center.y - plus.size.height / 2f), alpha = alpha.coerceIn(0f, 1f))
+                            else glyph(shown)?.let { image ->
+                                drawImage(image, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()), alpha = alpha.coerceIn(0f, 1f) * if (shown.paused) Tokens.disabledAlpha else 1f)
+                            }
+                        }
+                    }
+                    val swipe = switch.swipe
+                    if (swipe == null) {
+                        slot.leaving?.let { face(it.profile, it.alpha.value, it.scale.value, Offset.Zero, 0f) }
+                        slot.current.let { face(it.profile, it.alpha.value, it.scale.value, Offset.Zero, 0f) }
+                    } else if (swiped() == null) face(swipe.from, 1f, 1f, Offset.Zero, 0f)
+                    else {
+                        val roll = switch.roll(index)
+                        val shift = Offset(switch.shove(index) * density.density, 0f)
+                        clipPath(Path().apply { addRoundRect(RoundRect(at.rect, corner)) }) {
+                            for ((profile, turn) in listOf(swipe.from to roll, swipe.to to roll - 1f)) {
+                                val degrees = Tokens.dockRollDegrees * turn * swipe.direction
+                                face(profile, 1f, 1f, shift + ProfileSwipe.onCircle(degrees) * density.density, degrees)
+                            }
+                        }
+                    }
+                },
+        )
     }
 }
 
 /**
  * Discreet active profile indicator: pill and profile name, which carries the information, drawn in Home like the
- * rest (no blurred window). 48 dp touch target extended upward only, up to the dock slots. Tap: profile
- * sheet.
+ * rest (no blurred window). 48 dp touch target extended upward only, up to the dock slots. Tap: profile sheet. Swipe:
+ * next profile to the left, previous one to the right, the dock following the finger.
  */
 @Composable
-fun ProfileIndicator(profile: Profile, onClick: () -> Unit) {
-    val name = profileLabel(profile)
-    val description = stringResource(R.string.profile_indicator, name)
-    // Ripple inside the pill; touch target unchanged.
+fun ProfileIndicator(switch: DockSwitch, profiles: List<Profile>, onClick: () -> Unit, onChoose: (Profile) -> Unit) {
+    val description = stringResource(R.string.profile_indicator, profileLabel(switch.shown))
+    val nextLabel = stringResource(R.string.next_profile)
+    val previousLabel = stringResource(R.string.previous_profile)
     val interaction = remember { MutableInteractionSource() }
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer()
+    val style = Tokens.indicatorLabel
+    val names = (profiles + switch.shown).distinct().associateWith { measurer.measure(profileLabel(it), style, softWrap = false, maxLines = 1) }
+    val inset = with(density) { Tokens.Space.l.toPx() }
+    fun widthOf(profile: Profile) = (names[profile]?.size?.width ?: 0) + 2 * inset
+    // Drawn width: from one name to the other, at draw time. The layout takes the final width at once, centered.
+    fun drawnWidth(): Float {
+        val swipe = switch.swipe
+        return if (swipe != null) lerp(widthOf(swipe.from), widthOf(swipe.to), switch.pillRoll())
+        else switch.pill.let { p -> widthOf(p.current.profile).let { to -> if (p.width.value == 1f) to else lerp(p.widthFrom, to, p.width.value) } }
+    }
+    SideEffect { switch.pillWidth = ::drawnWidth }
+    fun area(size: ComposeRect): GlassArea {
+        val scale = 1f - Tokens.pillSwitchSqueeze * if (switch.swipe == null) switch.pill.squeeze.value else 0f
+        val center = size.center + Offset(switch.pillShove() * density.density, 0f)
+        val w = drawnWidth() * scale
+        val h = size.height * scale
+        return GlassArea.of(ComposeRect(center.x - w / 2, center.y - h / 2, center.x + w / 2, center.y + h / 2), List(4) { h / 2 })
+    }
+    val base = Tokens.homeSurfaceBase
+    val chosen by rememberUpdatedState(profiles)
     Box(
         Modifier
             .heightIn(min = Tokens.touchTarget)
             .widthIn(min = Tokens.touchTarget)
+            .draggable(
+                rememberDraggableState { switch.drag(it / density.density, chosen) }, Orientation.Horizontal,
+                onDragStopped = { velocity -> switch.release(velocity / density.density)?.let(onChoose) },
+            )
             .combinedClickable(interaction, indication = null, role = Role.Button, onLongClick = onClick, onClick = onClick)
-            .semantics { contentDescription = description },
+            .semantics {
+                contentDescription = description
+                customActions = listOf(-1 to nextLabel, 1 to previousLabel).map { (direction, label) ->
+                    CustomAccessibilityAction(label) { onChoose(ProfileSwipe.target(chosen, switch.shown, direction)); true }
+                }
+            },
         contentAlignment = Alignment.BottomCenter,
     ) {
-        Box(Modifier.pressScale(interaction, Offset(0.5f, 0.5f))) {
-            IndicatorPill(name, Modifier.pressedIn(deferredPress(interaction), Tokens.pillShape))
+        Box(
+            Modifier
+                .pressScale(interaction, Offset(0.5f, 0.5f))
+                .size(with(density) { widthOf(switch.shown).toDp() }, maxOf(Tokens.indicatorHeight, with(density) { (names[switch.shown]?.size?.height ?: 0).toDp() }))
+                .glass(rank = 0) { area(it) }
+                .drawBehind {
+                    val at = area(ComposeRect(Offset.Zero, size))
+                    val corner = CornerRadius(at.radii[0])
+                    drawRoundRect(base, at.rect.topLeft, at.rect.size, corner)
+                    fun name(profile: Profile, alpha: Float, shift: Float) {
+                        val text = names[profile] ?: return
+                        if (alpha <= 0f) return
+                        scale(at.rect.height / size.height, at.rect.center) {
+                            drawText(text, topLeft = at.rect.center + Offset(shift - text.size.width / 2f, -text.size.height / 2f), alpha = alpha.coerceIn(0f, 1f))
+                        }
+                    }
+                    val swipe = switch.swipe
+                    if (swipe == null) {
+                        switch.pill.leaving?.let { name(it.profile, it.alpha.value, 0f) }
+                        switch.pill.current.let { name(it.profile, it.alpha.value, 0f) }
+                    } else clipPath(Path().apply { addRoundRect(RoundRect(at.rect, corner)) }) {
+                        val roll = switch.pillRoll()
+                        val slide = Tokens.pillRollSlide.toPx() * swipe.direction
+                        name(swipe.from, 1f - 2f * roll, slide * roll)
+                        name(swipe.to, 2f * roll - 1f, slide * (roll - 1f))
+                    }
+                },
+        ) {
+            // Ripple inside the pill; touch target unchanged.
+            Box(Modifier.matchParentSize().pressedIn(deferredPress(interaction), Tokens.pillShape))
         }
     }
 }
@@ -255,26 +407,22 @@ fun ProfileIndicator(profile: Profile, onClick: () -> Unit) {
 @Composable
 private fun IndicatorPreview(profile: Profile, modifier: Modifier = Modifier) {
     Box(modifier.heightIn(min = Tokens.touchTarget), contentAlignment = Alignment.BottomCenter) {
-        IndicatorPill(profileLabel(profile), Modifier)
+        IndicatorPill(profileLabel(profile))
     }
 }
 
 /** Pill at Home's base surface level (frosted glass where shown), without outline, and profile name. */
 @Composable
-private fun IndicatorPill(name: String, modifier: Modifier) {
+private fun IndicatorPill(name: String) {
     Box(
         Modifier
             .glass(rank = 0) { bounds -> GlassArea.of(bounds, List(4) { bounds.height / 2f }) }
             .background(Tokens.homeSurfaceBase, Tokens.pillShape)
-            .then(modifier)
             .heightIn(min = Tokens.indicatorHeight)
             .padding(horizontal = Tokens.Space.l),
         contentAlignment = Alignment.Center,
     ) {
-        // Profile name crossfades, the pill following its width.
-        AnimatedContent(name, transitionSpec = { ScreenTransitions.profileSwap() }, label = "profile") {
-            BasicText(it, style = Tokens.indicatorLabel, maxLines = 1, softWrap = false)
-        }
+        BasicText(name, style = Tokens.indicatorLabel, maxLines = 1, softWrap = false)
     }
 }
 

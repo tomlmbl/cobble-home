@@ -2,8 +2,6 @@ package io.github.tomlmbl.launcher.ui
 
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterExitState
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Transition
@@ -68,32 +66,6 @@ object ScreenTransitions {
             sizeTransform = null,
         )
     }
-
-    /**
-     * Profile change, manual or signal-driven: nothing at the whole-dock level; each slot carries its own transition
-     * ([profileSlotEnter], [profileSlotExit]), and the leaving dock stays composed until the last one ends.
-     */
-    fun profileSwitch() = ContentTransform(EnterTransition.None, ExitTransition.None, sizeTransform = null)
-
-    /** Timing of slot [index] in a profile switch: its fade and slide, after the slots to its left. */
-    fun <T> profileSlotFade(index: Int) = tween<T>(Tokens.profileSwitchSlotMs, index * Tokens.profileSwitchStaggerMs, Tokens.emphasizedEasing)
-
-    /** Slot [index] of the entering dock: fade and slide from the left, after the slots to its left. */
-    fun profileSlotEnter(index: Int, slide: Int) =
-        fadeIn(profileSlotFade(index)) + slideInHorizontally(profileSlotFade(index)) { -slide }
-
-    /** Slot [index] of the leaving dock: fade and slide to the right, at the same pace. */
-    fun profileSlotExit(index: Int, slide: Int) =
-        fadeOut(profileSlotFade(index)) + slideOutHorizontally(profileSlotFade(index)) { slide }
-
-    /**
-     * Profile name in the indicator: short crossfade; a changing size follows on the fast spatial spring.
-     */
-    fun profileSwap() = ContentTransform(
-        fadeIn(Tokens.effectsDefault()),
-        fadeOut(Tokens.effectsFast()),
-        sizeTransform = SizeTransform(clip = false) { _, _ -> Tokens.spatialFast() },
-    )
 
     /**
      * Switching from one sheet to the next without closing it: app menu → full-dock or full-favorites choice, and from

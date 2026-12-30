@@ -5,7 +5,6 @@ import android.graphics.Rect
 import android.text.format.DateFormat
 import android.util.Log
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -43,7 +42,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.animation.EnterExitState
 import io.github.tomlmbl.launcher.ui.GlassArea
 import io.github.tomlmbl.launcher.ui.GlassGroup
 import io.github.tomlmbl.launcher.ui.GlassHomeMotion
@@ -112,7 +110,6 @@ import io.github.tomlmbl.launcher.settings.fontFamily
 import io.github.tomlmbl.launcher.settings.fontWeight
 import io.github.tomlmbl.launcher.ui.AppName
 import io.github.tomlmbl.launcher.ui.OnSurface
-import io.github.tomlmbl.launcher.ui.ScreenTransitions
 import io.github.tomlmbl.launcher.ui.SheetIcon
 import io.github.tomlmbl.launcher.ui.Glyph
 import io.github.tomlmbl.launcher.ui.Tokens
@@ -131,6 +128,8 @@ import java.util.Date
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.rememberCoroutineScope
+import io.github.tomlmbl.launcher.context.Profiles
 
 /** A context menu entry: label, optional Material Symbols icon (`Menu`) and action. */
 class MenuItem(val label: String, @param:DrawableRes val icon: Int? = null, val onClick: () -> Unit)
@@ -169,7 +168,10 @@ fun HomeScreen(
     onMenuShown: (Boolean) -> Unit,
     onAppMenu: (App) -> Unit,
     profile: Profile?,
-    dock: Dock?,
+    profiles: Profiles?,
+    onProfile: (Profile) -> Unit,
+    /** False while a sheet, or what is left of its blur, hides the dock. */
+    uncovered: () -> Boolean,
     installed: Map<String, App>?,
     icon: ThemedIcons,
     onDockSlot: (Int) -> Unit,
@@ -390,31 +392,24 @@ fun HomeScreen(
 
             // Dock and profile indicator; without profiles, a margin only: Home moves down.
             Box(Modifier.fillMaxWidth().height(if (docked) Tokens.dockReserve else Tokens.noDockReserve), contentAlignment = Alignment.BottomCenter) {
-                if (profile != null && dock != null && installed != null) {
+                if (profile != null && profiles != null && installed != null) {
+                    // Any change that does not come from a swipe on the pill, manual or signal-driven.
+                    val scope = rememberCoroutineScope()
+                    val switch = remember { DockSwitch(profile, scope) }
+                    LaunchedEffect(profile) {
+                        // From the profile sheet: once Home is sharp again, or its blur would hide the first slots' switch.
+                        if (profile != switch.shown) snapshotFlow(uncovered).first { it }
+                        switch.change(profile)
+                    }
                     // Hidden while the slot picker shows its preview, which leaves from here and comes back here.
                     Column(
                         Modifier.padding(bottom = Tokens.indicatorBottom).graphicsLayer { alpha = if (dockAnchor.lifted) 0f else 1f }.arriving(0),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) { CompositionLocalProvider(LocalGlassAlpha provides { if (dockAnchor.lifted) 0f else 1f }) {
-                        // On any profile change, manual or signal-driven, the icons change slot by slot, from left
-                        // to right.
-                        val slide = with(LocalDensity.current) { Tokens.profileSwitchSlide.roundToPx() }
-                        AnimatedContent(
-                            profile to dock, Modifier.dockAnchor(dockAnchor), contentKey = { it.first },
-                            transitionSpec = { ScreenTransitions.profileSwitch() },
-                            label = "dock",
-                        ) { (p, d) ->
-                            // Opacity of each slot during a profile switch, on the same timing as its fade, for its glass.
-                            val slotAlpha = List(Dock.SIZE) { index ->
-                                transition.animateFloat({ ScreenTransitions.profileSlotFade(index) }, label = "slotGlass") { if (it == EnterExitState.Visible) 1f else 0f }
-                            }
-                            DockRow(p, d, installed, icon, onLaunch, onDockSlot, slotModifier = { index ->
-                                Modifier.animateEnterExit(ScreenTransitions.profileSlotEnter(index, slide), ScreenTransitions.profileSlotExit(index, slide))
-                            }, slotAlpha = { index -> slotAlpha[index].value })
-                        }
+                        DockRow(switch, profiles.selected, profiles::dock, installed, icon, onLaunch, onDockSlot, Modifier.dockAnchor(dockAnchor))
                         // The indicator's touch target overflows upward onto the gap with the dock.
                         Spacer(Modifier.height(Tokens.dockToIndicator - (Tokens.touchTarget - Tokens.indicatorHeight)))
-                        ProfileIndicator(profile, onClick = onOpenProfiles)
+                        ProfileIndicator(switch, profiles.selected, onClick = onOpenProfiles, onChoose = onProfile)
                     } }
                 }
             }

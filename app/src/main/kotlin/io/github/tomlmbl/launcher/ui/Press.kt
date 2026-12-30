@@ -164,31 +164,6 @@ fun Modifier.contactSurface(progress: () -> Float, color: () -> androidx.compose
         drawContent()
     }
 
-/**
- * Touch feedback: the dock disc (circle of [diameter], already drawn at [veil] in the icon) becomes a rounded
- * square of [Tokens.contactDockRadius] on touch, veil doubled. Drawn behind the icon: the square minus the disc at
- * twice the veil, the disc at the veil alone (the icon adds its own).
- */
-fun Modifier.contactDisc(progress: () -> Float, veil: () -> androidx.compose.ui.graphics.Color, diameter: Dp): Modifier =
-    drawWithContent {
-        val p = progress()
-        if (p > 0.001f) {
-            val d = diameter.toPx()
-            val left = (size.width - d) / 2f
-            val top = (size.height - d) / 2f
-            val radius = d / 2f + (Tokens.contactDockRadius.toPx() - d / 2f) * p
-            val square = androidx.compose.ui.graphics.Path().apply {
-                addRoundRect(androidx.compose.ui.geometry.RoundRect(left, top, left + d, top + d, androidx.compose.ui.geometry.CornerRadius(radius)))
-            }
-            val disc = androidx.compose.ui.graphics.Path().apply { addOval(androidx.compose.ui.geometry.Rect(left, top, left + d, top + d)) }
-            val outside = androidx.compose.ui.graphics.Path().apply { op(square, disc, androidx.compose.ui.graphics.PathOperation.Difference) }
-            val v = veil()
-            drawPath(outside, v.copy(alpha = v.alpha * 2f * p.coerceIn(0f, 1f)))
-            drawPath(disc, v.copy(alpha = v.alpha * p.coerceIn(0f, 1f)))
-        }
-        drawContent()
-    }
-
 /** Layer that absorbs every touch: screen or sheet not yet in place, or leaving. */
 fun Modifier.blockTouches(): Modifier = pointerInput(Unit) {
     awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } }

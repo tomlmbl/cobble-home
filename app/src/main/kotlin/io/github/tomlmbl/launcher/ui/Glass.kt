@@ -145,7 +145,7 @@ fun contactRowArea(bounds: Rect, radii: List<Float>, progress: Float): GlassArea
 
 /**
  * Dock disc of [diameter] centered in the slot [bounds], becoming a rounded square of [squareRadius] with the contact
- * [progress] (as drawn by [contactDisc]).
+ * [progress] or while a profile switch tightens it.
  */
 fun contactDiscArea(bounds: Rect, diameter: Float, squareRadius: Float, progress: Float): GlassArea {
     val disc = Rect(Offset(bounds.center.x - diameter / 2f, bounds.center.y - diameter / 2f), androidx.compose.ui.geometry.Size(diameter, diameter))

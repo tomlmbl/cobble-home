@@ -533,13 +533,44 @@ object Tokens {
     const val favoriteRowInMs = 150
 
     /**
-     * Profile change, manual or signal-driven: each dock slot goes from the old app to the new one with a fade and a
-     * slight slide to the right, from left to right, staggered from one slot to the next. Values on trial (150 and
-     * 100 ms felt too fast, then 300 and 150 ms too staggered and a bit brisk).
+     * Profile change from the sheet or a signal: each dock disc tightens toward the rounded square of the touch feedback
+     * ([contactDockRadius]), changes app at its tightest and relaxes with a kick, slot after slot from the left. Values
+     * on trial.
      */
-    const val profileSwitchSlotMs = 400
-    const val profileSwitchStaggerMs = 100
-    val profileSwitchSlide = 8.dp
+    const val dockSwitchStaggerMs = 90
+    /** Share of the sheets' veil and blur below which Home is sharp enough for the switch to start. */
+    const val dockSwitchClear = 0.08f
+    /** Share of its size a disc loses, and the pill. */
+    const val dockSwitchSqueeze = 0.18f
+    const val pillSwitchSqueeze = 0.07f
+    /** Time spent tightening, then release speed (per second), which takes the disc a little past its size. */
+    const val dockSwitchHoldMs = 130
+    const val dockSwitchKick = 7f
+    /** Old icon out, new icon in: delays, and end and start scales. */
+    const val dockSwitchOutDelayMs = 20
+    const val dockSwitchInDelayMs = 95
+    const val dockSwitchFaceOut = 0.65f
+    const val dockSwitchFaceIn = 0.5f
+    const val pillSwitchWidthDelayMs = 60
+
+    /**
+     * Profile change by a swipe on the pill: the icons roll in their disc in the direction of the finger. Circle three
+     * times the disc and small angle, so that the roll is hinted at rather than played in full. Values on trial.
+     */
+    val dockRollRadius = 84.dp
+    const val dockRollDegrees = 30f
+    /** Discs lean along the swipe (dp under the finger), then take a push (dp per second) as the roll goes on. */
+    const val dockRollLean = 3f
+    const val dockRollPush = 330f
+    const val pillRollLean = 5f
+    /** Course of the profile name in the pill. */
+    val pillRollSlide = 26.dp
+    /** Finger course for a full roll, share of it that switches on release, and speed (dp per second) that decides alone. */
+    val profileSwipeCourse = 80.dp
+    const val profileSwipeCommit = 0.4f
+    const val profileSwipeFling = 400f
+    /** Fastest roll taken over from the finger, in courses per second. */
+    const val profileSwipeMaxSpeed = 10f
 
     // M3 Expressive springs: damping and stiffness from `ExpressiveMotionTokens`, material3 1.4.0.
     // Spatial: what moves; effects: what has no position (opacity).
