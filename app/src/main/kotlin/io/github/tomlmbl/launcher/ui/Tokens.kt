@@ -554,11 +554,11 @@ object Tokens {
     const val pillSwitchWidthDelayMs = 60
 
     /**
-     * Profile change by a swipe on the pill: the icons roll in their disc in the direction of the finger. Circle three
-     * times the disc and small angle, so that the roll is hinted at rather than played in full. Values on trial.
+     * Profile change by a swipe on the pill: the icons roll in their disc in the direction of the finger. Circle much
+     * wider than the disc (4.5 times) and small angle, so that the roll is hinted at rather than played in full. Values on trial.
      */
-    val dockRollRadius = 84.dp
-    const val dockRollDegrees = 30f
+    val dockRollRadius = 126.dp
+    const val dockRollDegrees = 20f
     /** Discs lean along the swipe (dp under the finger), then take a push (dp per second) as the roll goes on. */
     const val dockRollLean = 3f
     const val dockRollPush = 330f
