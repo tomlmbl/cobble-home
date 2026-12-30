@@ -170,7 +170,7 @@ fun HomeScreen(
     profile: Profile?,
     profiles: Profiles?,
     onProfile: (Profile) -> Unit,
-    /** False while a sheet, or what is left of its blur, hides the dock. */
+    /** False while a sheet, or most of its blur, hides the dock. */
     uncovered: () -> Boolean,
     installed: Map<String, App>?,
     icon: ThemedIcons,
@@ -397,7 +397,7 @@ fun HomeScreen(
                     val scope = rememberCoroutineScope()
                     val switch = remember { DockSwitch(profile, scope) }
                     LaunchedEffect(profile) {
-                        // From the profile sheet: once Home is sharp again, or its blur would hide the first slots' switch.
+                        // From the profile sheet: once its blur is going, or it would hide the first slots' switch.
                         if (profile != switch.shown) snapshotFlow(uncovered).first { it }
                         switch.change(profile)
                     }

@@ -538,8 +538,11 @@ object Tokens {
      * on trial.
      */
     const val dockSwitchStaggerMs = 90
-    /** Share of the sheets' veil and blur below which Home is sharp enough for the switch to start. */
-    const val dockSwitchClear = 0.08f
+    /**
+     * Share of the sheets' veil and blur below which the switch starts: half gone, so that the first disc tightens in
+     * the last of the blur and changes app as Home gets sharp.
+     */
+    const val dockSwitchClear = 0.5f
     /** Share of its size a disc loses, and the pill. */
     const val dockSwitchSqueeze = 0.18f
     const val pillSwitchSqueeze = 0.07f
