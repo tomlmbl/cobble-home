@@ -1139,6 +1139,14 @@ class HomeActivity : ComponentActivity() {
                 revealRun++
             }
         }
+        // An app left by the gesture within half a second of an unlock: onStart, a few ms ago, took it for the unlock
+        // itself. The app's window heads for its dot or icon, which the arrival would keep hidden: the return plays instead.
+        if (arrival.value == 0f && GestureReturn.isGesture(intent) && !getSystemService(KeyguardManager::class.java).isKeyguardLocked) {
+            lifecycleScope.launch {
+                arrival.snapTo(ARRIVAL_DONE)
+                reveal.snapTo(0f)
+            }
+        }
         // Gesture return from an app: animation toward its dot or icon, and Home reveal like the Pixel launcher, as
         // soon as the gesture ends. Center set before replying: the target is often reported during answer().
         if (reveal.value < 1f && GestureReturn.isGesture(intent)) {
