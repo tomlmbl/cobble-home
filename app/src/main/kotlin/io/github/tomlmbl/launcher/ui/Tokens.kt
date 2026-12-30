@@ -562,10 +562,12 @@ object Tokens {
      */
     val dockRollRadius = 126.dp
     const val dockRollDegrees = 20f
-    /** Discs lean along the swipe (dp under the finger), then take a push (dp per second) as the roll goes on. */
-    const val dockRollLean = 3f
-    const val dockRollPush = 330f
-    const val pillRollLean = 5f
+    /** Delay of each slot on the one before, under the finger and after it. */
+    const val dockRollLagMs = 40
+    /** Taking over from the finger: damping of the fast spatial spring, stiffness of the default one. */
+    val dockRollSpring = spring<Float>(dampingRatio = 0.6f, stiffness = 380f)
+    /** Shift of the discs and the pill at the end of the finger's course (dp). */
+    const val dockRollDrag = 4f
     /** Course of the profile name in the pill. */
     val pillRollSlide = 26.dp
     /** Finger course for a full roll, share of it that switches on release, and speed (dp per second) that decides alone. */
