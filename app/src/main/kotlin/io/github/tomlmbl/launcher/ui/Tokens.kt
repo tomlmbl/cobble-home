@@ -374,6 +374,8 @@ object Tokens {
     const val contactStiffness = 800f
     const val contactDamping = 0.6f
     val contactDockRadius = 18.dp
+    /** Longest time the touch shape waits for the app's window. */
+    const val contactHoldMaxMs = 3_000L
     /** Catalog rail: right margin, margin above the field, letters' inset from its right edge. */
     val railEnd = 16.dp
     /** Top padding of the catalog list, as a share of the height left to the list (a quarter). */

@@ -73,6 +73,7 @@ import io.github.tomlmbl.launcher.ui.GlassSender
 import io.github.tomlmbl.launcher.ui.glassAreas
 import io.github.tomlmbl.launcher.ui.GlassSurface
 import io.github.tomlmbl.launcher.ui.LocalGlass
+import io.github.tomlmbl.launcher.ui.LocalOpening
 import io.github.tomlmbl.launcher.ui.glassSupported
 import io.github.tomlmbl.launcher.ui.rememberCrossWindowBlurEnabled
 import androidx.compose.ui.layout.positionInWindow
@@ -140,6 +141,7 @@ import io.github.tomlmbl.launcher.ui.SheetRow
 import io.github.tomlmbl.launcher.ui.SheetSection
 import io.github.tomlmbl.launcher.ui.Tokens
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -366,7 +368,7 @@ class HomeActivity : ComponentActivity() {
             BackHandler { back(onboarding) }
 
             LauncherTheme(darkText) {
-            CompositionLocalProvider(LocalReturnTargets provides returnTargets) {
+            CompositionLocalProvider(LocalReturnTargets provides returnTargets, LocalOpening provides openingFrom) {
             val current = screen
             val list = apps
             // Uniform veil behind app lists and onboarding, system bars included.
@@ -1020,13 +1022,24 @@ class HomeActivity : ComponentActivity() {
      * left an empty, blurred Home waiting for the app.
      */
     private var opening = false
+    /** Where that app was launched from: its row or slot keeps its touch shape meanwhile. */
+    private val openingFrom = mutableStateOf<Rect?>(null)
+    /** Lets the touch shape go if no window ever comes (launch refused by the system without a word). */
+    private var openingTimeout: Job? = null
+
+    private fun opened() {
+        opening = false
+        openingTimeout?.cancel()
+        openingFrom.value = null
+    }
+
     /**
      * The system reports Home's window as no longer fully shown: the opening animation has just started (45 ms before,
      * measured on a Pixel). There is no public signal for the animation itself; the loss of focus comes at the tap.
      */
     private val presented = Consumer<Boolean> { shown ->
         if (!shown && opening) {
-            opening = false
+            opened()
             revealTarget = 0f
             revealRun++
         }
@@ -1053,13 +1066,19 @@ class HomeActivity : ComponentActivity() {
             revealPivot = null
         }
         opening = true
+        openingFrom.value = bounds
+        openingTimeout?.cancel()
+        openingTimeout = lifecycleScope.launch {
+            delay(Tokens.contactHoldMaxMs)
+            openingFrom.value = null
+        }
     }
 
     override fun onResume() {
         super.onResume()
         // Launch abandoned without Home being stopped (app failing at start, launch cancelled): Home was fading out
         // and nothing else brings it back.
-        opening = false
+        opened()
         if (revealTarget < 1f) {
             revealTarget = 1f
             revealRun++
@@ -1068,7 +1087,7 @@ class HomeActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
-        opening = false
+        opened()
         observeKeyguard("stop")
         lifecycleScope.launch {
             reveal.snapTo(0f)

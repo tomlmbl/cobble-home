@@ -71,6 +71,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import io.github.tomlmbl.launcher.ui.LocalSheetMotion
 import io.github.tomlmbl.launcher.ui.ScreenTransitions
+import io.github.tomlmbl.launcher.ui.LocalOpening
 import io.github.tomlmbl.launcher.ui.contactProgress
 import io.github.tomlmbl.launcher.ui.deferredPress
 import io.github.tomlmbl.launcher.ui.pressScale
@@ -214,7 +215,9 @@ private fun DockSlot(
     var bounds by remember { mutableStateOf<Rect?>(null) }
     val interaction = remember { MutableInteractionSource() }
     val press = deferredPress(interaction)
-    val contact = contactProgress(press)
+    // Bounds this slot last launched from: they can move while the app opens.
+    var launched by remember { mutableStateOf<Rect?>(null) }
+    val contact = contactProgress(press, held = launched != null && LocalOpening.current.value == launched)
     val density = LocalDensity.current
     val discPx = with(density) { Tokens.dockIconSize.toPx() }
     val squarePx = with(density) { Tokens.contactDockRadius.toPx() }
@@ -256,7 +259,7 @@ private fun DockSlot(
                 onClickLabel = if (app == null) label else null,
                 onLongClickLabel = if (app == null) null else replace,
                 onLongClick = onSlot,
-            ) { if (app == null) onSlot() else onLaunch(app, bounds) }
+            ) { if (app == null) onSlot() else { launched = bounds; onLaunch(app, bounds) } }
             .semantics {
                 contentDescription = label
                 if (app?.paused == true) stateDescription = paused

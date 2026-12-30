@@ -114,6 +114,7 @@ import io.github.tomlmbl.launcher.ui.SheetIcon
 import io.github.tomlmbl.launcher.ui.Glyph
 import io.github.tomlmbl.launcher.ui.Tokens
 import io.github.tomlmbl.launcher.ui.LocalContactBlocked
+import io.github.tomlmbl.launcher.ui.LocalOpening
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.unit.Dp
 import io.github.tomlmbl.launcher.ui.contactSurface
@@ -594,7 +595,9 @@ private fun FavoriteRow(
     val interaction = remember { MutableInteractionSource() }
     // Touch feedback: a touch shape instead of a ripple and a shrinking name.
     val contact = withContact
-    val progress = if (contact) contactProgress(deferredPress(interaction)) else null
+    // Bounds this row last launched from: they can move while the app opens.
+    var launched by remember { mutableStateOf<Rect?>(null) }
+    val progress = if (contact) contactProgress(deferredPress(interaction), held = launched != null && LocalOpening.current.value == launched) else null
     // Home's surface levels (frosted glass where shown): base for favorites, strong for the "Search apps" row.
     val surfaceColor = if (icon != null) Tokens.homeSurfaceStrong else Tokens.homeSurfaceBase
     val radiiPx = with(LocalDensity.current) { radii.map { it.toPx() } }
@@ -608,7 +611,7 @@ private fun FavoriteRow(
             .combinedClickable(
                 interactionSource = interaction,
                 indication = null,
-                onClick = { if (onClickAt != null) onClickAt(origin) else onClick(bounds) },
+                onClick = { if (onClickAt != null) onClickAt(origin) else { launched = bounds; onClick(bounds) } },
                 onLongClick = { onLongClick(origin) },
             )
             .glass(rank, block) { bounds -> if (contact) contactRowArea(bounds, radiiPx, progress!!.value) else GlassArea.of(bounds, radiiPx) }

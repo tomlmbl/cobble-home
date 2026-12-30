@@ -1,6 +1,7 @@
 package io.github.tomlmbl.launcher.ui
 
 import android.animation.ValueAnimator
+import android.graphics.Rect
 import android.view.ViewConfiguration
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
@@ -15,6 +16,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
@@ -25,6 +28,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -107,15 +112,30 @@ fun deferredPress(source: InteractionSource): InteractionSource {
 /** True during a Home drag (catalog, shade): no touch takes shape there. */
 val LocalContactBlocked = androidx.compose.runtime.compositionLocalOf<androidx.compose.runtime.State<Boolean>> { androidx.compose.runtime.mutableStateOf(false) }
 
+/** Launch bounds of the app being opened, from the tap until its window starts covering Home; null otherwise. */
+val LocalOpening = androidx.compose.runtime.compositionLocalOf<androidx.compose.runtime.State<Rect?>> { androidx.compose.runtime.mutableStateOf(null) }
+
 /**
  * Touch feedback: contact progress from 0 to 1, on the design's spring (stiffness 800, damping 0.6) on press as on
  * release. Reads [interaction] as is: pass [deferredPress] so as not to react to a drag. With animations off: a
  * direct jump.
+ *
+ * While [held], the touch shape stays, or comes in if the tap was too short to show it: the system can take a quarter of
+ * a second or more to show the app, and Home, still in place, would otherwise look as if the tap had been missed.
  */
 @Composable
-fun contactProgress(interaction: InteractionSource): Animatable<Float, *> {
+fun contactProgress(interaction: InteractionSource, held: Boolean = false): Animatable<Float, *> {
     val progress = remember { Animatable(0f) }
     val blocked = LocalContactBlocked.current
+    val holding by rememberUpdatedState(held)
+    val scope = rememberCoroutineScope()
+    // Without frames, a release under way would only finish on return, over Home.
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { scope.launch { progress.snapTo(0f) } }
+    LaunchedEffect(held) {
+        val target = if (held && !blocked.value) 1f else 0f
+        if (progress.value == target && progress.targetValue == target) return@LaunchedEffect
+        if (ValueAnimator.areAnimatorsEnabled()) progress.animateTo(target, spring(Tokens.contactDamping, Tokens.contactStiffness)) else progress.snapTo(target)
+    }
     LaunchedEffect(blocked.value) {
         if (blocked.value && progress.targetValue != 0f) {
             if (ValueAnimator.areAnimatorsEnabled()) progress.animateTo(0f, spring(Tokens.contactDamping, Tokens.contactStiffness)) else progress.snapTo(0f)
@@ -131,7 +151,8 @@ fun contactProgress(interaction: InteractionSource): Animatable<Float, *> {
         interaction.interactions.collect { event ->
             val target = when (event) {
                 is PressInteraction.Press -> if (blocked.value) return@collect else 1f
-                is PressInteraction.Release, is PressInteraction.Cancel -> 0f
+                is PressInteraction.Release -> if (holding) return@collect else 0f
+                is PressInteraction.Cancel -> 0f
                 else -> return@collect
             }
             job?.cancel()
