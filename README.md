@@ -1,18 +1,19 @@
-<p align="center">
-  <img src="fastlane/metadata/android/en-US/images/icon.png" width="112" alt="Cobble Home icon">
-</p>
-
-<h1 align="center">Cobble Home</h1>
+<h1 align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/header-dark.webp">
+  <img src=".github/assets/header-light.webp" width="100%" alt="Cobble Home">
+</picture>
+</h1>
 
 <p align="center"><b>A decluttered, context-aware home screen that respects your time and privacy.</b></p>
 
 <p align="center">An Android launcher with a fixed list of favorites and a three-app dock that follows your context.<br>
 No tracking, free and open source.</p>
 
-> **Download:** [Cobble Home 1.1.0 (beta)](https://github.com/tomlmbl/cobble-home/releases/tag/v1.1.0) — APK for Android 15+.
+> **Download:** [Cobble Home 1.1.1 (beta)](https://github.com/tomlmbl/cobble-home/releases/tag/v1.1.1) — APK for Android 15+.
 
 <p align="center">
-  <img src=".github/assets/screenshots.png" width="640" alt="Screenshots: home screen, all apps, weather and agenda, dock slot, settings">
+  <img src=".github/assets/screenshots.webp" width="760" alt="Screenshots: home screen, all apps, weather and agenda">
 </p>
 
 ## Features
@@ -35,14 +36,14 @@ All apps remain reachable without network and without any optional permission.
 
 <p align="center">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/profiles-dark.gif">
-  <img src=".github/assets/profiles-light.gif" width="490" alt="Animated diagram of the lower part of the home screen. A label on the left marks the favorites list: always in place. A Wi-Fi signal points to the dock: Office gives the Work dock, Home the Home dock, no saved Wi-Fi the Out dock; the three dock apps change one by one while the favorites never move.">
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/profiles-dark.webp">
+  <img src=".github/assets/profiles-light.webp" width="640" alt="Animated illustration of the lower part of the home screen, with three Wi-Fi networks below it. Office Wi-Fi gives the Work dock, Home Wi-Fi the Home dock, no saved Wi-Fi the Out dock. A faint wave leaves the connected network and the three dock apps change one by one, while the favorites never move.">
 </picture>
 </p>
 
 Your favorites never move. Only the three dock apps change with the profile.
 
-- **By hand:** tap the profile name under the dock, at any time.
+- **By hand:** tap the profile name under the dock, or swipe it, at any time.
 - **Joining a saved Wi-Fi network:** switches to its profile after 5 seconds connected.
 - **Leaving it:** switches to Out after 5 seconds without a saved network, if Out is one of your profiles.
 - **Turning Wi-Fi off:** changes nothing.
@@ -53,15 +54,9 @@ A manual choice holds until the next saved network. Automatic switching can be t
 ## Within thumb reach
 
 <p align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/search-dark.gif">
-  <img src=".github/assets/search-light.gif" width="250" alt="Screen recording: tapping Search apps on the home screen opens the keyboard; typing m, a, p leaves Maps alone next to the search field, and tapping it opens the app.">
-</picture>
+<img src=".github/assets/search.webp" width="250" alt="Screen recording: tapping Search apps on the home screen opens the keyboard; typing b shows six apps stacked above the search field, adding r leaves Browser and Library, and the search key opens Browser.">
 &nbsp;
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/rail-dark.gif">
-  <img src=".github/assets/rail-light.gif" width="250" alt="Screen recording of the app list: a thumb slides down the alphabet on the right edge from A to L; a large letter follows the thumb and the list jumps to each letter.">
-</picture>
+<img src=".github/assets/slider.webp" width="250" alt="Screen recording of the app list: a thumb slides down the alphabet on the right edge; a large letter follows the thumb and the list jumps to each letter.">
 </p>
 
 - **Six favorites at most,** so they stay within reach of your thumb.
