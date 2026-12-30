@@ -1,5 +1,5 @@
 - Swipe the profile name under the dock to switch profile.
 - New dock animation when the profile changes.
 - Leaving an app right after unlocking: Home no longer stays empty for a moment.
-- Opening an app: Home stays in place until the app shows, instead of blurring first.
+- Opening an app: Home stays in place until the app shows, and the app you tapped stays highlighted.
 - Choosing an app for the dock: the dock preview stays readable, and the ring around the slot is visible on light wallpapers.
