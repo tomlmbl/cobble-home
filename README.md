@@ -10,10 +10,13 @@
 <p align="center">An Android launcher with a fixed list of favorites and a three-app dock that follows your context.<br>
 No tracking, free and open source.</p>
 
-> **Download:** [Cobble Home 1.1.1 (beta)](https://github.com/tomlmbl/cobble-home/releases/tag/v1.1.1) — APK for Android 15+.
+> **Download:** [Cobble Home 1.2.0 (beta)](https://github.com/tomlmbl/cobble-home/releases/tag/v1.2.0) — APK for Android 15+.
 
 <p align="center">
-  <img src=".github/assets/screenshots.webp" width="760" alt="Screenshots: home screen, all apps, weather and agenda">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/screenshots-dark.webp">
+  <img src=".github/assets/screenshots-light.webp" width="640" alt="Screenshots: home screen, all apps, weather and agenda, choice of a dock app, settings">
+</picture>
 </p>
 
 ## Features
@@ -24,6 +27,10 @@ No tracking, free and open source.</p>
 - **Profiles:** none, or three picked from a list (for example Work, Home, Out). Each profile has a dock of three apps
   you choose. Only the dock changes with the profile.
 - **Profile switching:** manual, or automatic from saved Wi-Fi networks (below). Automatic switching can be turned off.
+- **App shortcuts:** a long press on a favorite, or on an app in the list, shows up to four of the app's own actions.
+- **Languages:** English, French, German, Spanish, Italian and Brazilian Portuguese; the language can be set for the app
+  alone in the system's settings.
+- **Accessibility:** usable with TalkBack and with a 200% font size (see [known limits](#known-limits)).
 - **Frosted glass** on Android 17 QPR2 and later: the wallpaper blurs behind the favorites, the dock and menus. Plain
   translucent surfaces elsewhere.
 - **App lock** (Android 17 QPR2 and later): *Lock app* in an app's menu opens the system's app lock, where the system
@@ -54,9 +61,15 @@ A manual choice holds until the next saved network. Automatic switching can be t
 ## Within thumb reach
 
 <p align="center">
-<img src=".github/assets/search.webp" width="250" alt="Screen recording: tapping Search apps on the home screen opens the keyboard; typing b shows six apps stacked above the search field, adding r leaves Browser and Library, and the search key opens Browser.">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/search-dark.webp">
+  <img src=".github/assets/search-light.webp" width="250" alt="Screen recording: tapping Search apps on the home screen opens the keyboard; typing b shows six apps stacked above the search field, adding r leaves Browser and Library, and the search key opens Browser.">
+</picture>
 &nbsp;
-<img src=".github/assets/slider.webp" width="250" alt="Screen recording of the app list: a thumb slides down the alphabet on the right edge; a large letter follows the thumb and the list jumps to each letter.">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/slider-dark.webp">
+  <img src=".github/assets/slider-light.webp" width="250" alt="Screen recording of the app list: a thumb slides down the alphabet on the right edge; a large letter follows the thumb and the list jumps to each letter.">
+</picture>
 </p>
 
 - **Six favorites at most,** so they stay within reach of your thumb.
@@ -90,6 +103,18 @@ Refusing a permission only disables the feature that needs it. Details and data 
 ## Requirements
 
 Android 15 or later. Google Play services are not needed.
+
+## Known limits
+
+- **Beta,** used daily on a Pixel 9 Pro XL (Android 17 QPR2) and tested on emulators for Android 16 and 17.
+- **Accessibility** was reviewed on emulators, not by people who rely on it every day.
+- **German, Spanish, Italian and Portuguese** have not been reviewed by native speakers.
+- **Latin alphabet:** apps whose name starts with a digit, a symbol or another script are grouped under `#` in the list.
+  Search finds them.
+- **Portrait only** on phones; the settings rotate.
+- **No backup** of favorites, docks and profiles: they are not carried over to a new phone.
+
+Corrections and bug reports are welcome as [issues](https://github.com/tomlmbl/cobble-home/issues).
 
 ## License
 
