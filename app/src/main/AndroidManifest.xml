@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Swiping down on Home opens the notification shade. Normal permission, no dialog. -->
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
@@ -40,6 +41,8 @@
         android:localeConfig="@xml/locales_config"
         android:supportsRtl="true"
         android:theme="@style/Theme.Launcher">
+        <!-- Portrait: a column of favorites above the dock does not fit in a phone's landscape height. The system ignores
+             this on large screens. -->
         <activity
             android:name=".home.HomeActivity"
             android:clearTaskOnLaunch="true"
@@ -48,8 +51,10 @@
             android:exported="true"
             android:launchMode="singleTask"
             android:resumeWhilePausing="true"
+            android:screenOrientation="portrait"
             android:stateNotNeeded="true"
-            android:windowSoftInputMode="adjustNothing">
+            android:windowSoftInputMode="adjustNothing"
+            tools:ignore="DiscouragedApi,LockedOrientationActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.HOME" />
