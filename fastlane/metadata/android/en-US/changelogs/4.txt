@@ -3,3 +3,4 @@
 - TalkBack: Home's gestures are available as actions of the clock; sheets, titles and onboarding steps are read properly.
 - Large font: long menus scroll.
 - The home screen stays in portrait.
+- Fixed: closing a menu while dragging it could freeze the home screen.

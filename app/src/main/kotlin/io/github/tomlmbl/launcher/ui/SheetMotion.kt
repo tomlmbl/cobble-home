@@ -58,6 +58,11 @@ class SheetMotion internal constructor(
     internal val offset = Animatable(Float.MAX_VALUE)
     internal val back = Animatable(0f)
     internal var dismiss: () -> Unit = {}
+    /**
+     * Leaving: the finger no longer moves the sheet. A drag still in progress (sheet closed by Home, Back or a choice)
+     * would cancel the exit, and the sheet would stay halfway, with the block on touches that goes with it.
+     */
+    private var leaving = false
 
     /**
      * Displayed offset: never above its place, where the spring overshoot would leave a gap under the sheet, nor lower
@@ -77,6 +82,7 @@ class SheetMotion internal constructor(
     }
 
     internal suspend fun show() {
+        leaving = false
         snapshotFlow { height }.first { it > 0f }
         offset.snapTo(height)
         back.snapTo(0f)
@@ -87,6 +93,7 @@ class SheetMotion internal constructor(
     }
 
     internal suspend fun hide() {
+        leaving = true
         if (height > 0f) offset.animateTo(height, Tokens.effectsFast())
         forget()
     }
@@ -102,32 +109,35 @@ class SheetMotion internal constructor(
     }
 
     internal fun drag(delta: Float) {
-        scope.launch { offset.snapTo((shown + delta).coerceAtLeast(0f)) }
+        if (leaving) return
+        // Checked again: the exit can start before this runs.
+        scope.launch { if (!leaving) offset.snapTo((shown + delta).coerceAtLeast(0f)) }
     }
 
     /** End of a drag: closes beyond half the height or on a downward fling. */
     internal fun settle(velocity: Float) {
+        if (leaving) return
         if (shown > height / 2 || velocity > velocityThreshold) dismiss()
-        else scope.launch { offset.animateTo(0f, Tokens.spatialDefault(), velocity) }
+        else scope.launch { if (!leaving) offset.animateTo(0f, Tokens.spatialDefault(), velocity) }
     }
 
     /** The sheet's list yields the downward drag when at the top; the sheet moves back up first. */
     internal val nestedScroll = object : NestedScrollConnection {
         override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-            if (available.y >= 0f || shown <= 0f || source != NestedScrollSource.UserInput) return Offset.Zero
+            if (leaving || available.y >= 0f || shown <= 0f || source != NestedScrollSource.UserInput) return Offset.Zero
             val consumed = available.y.coerceAtLeast(-shown)
             drag(consumed)
             return Offset(0f, consumed)
         }
 
         override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-            if (available.y <= 0f || source != NestedScrollSource.UserInput) return Offset.Zero
+            if (leaving || available.y <= 0f || source != NestedScrollSource.UserInput) return Offset.Zero
             drag(available.y)
             return Offset(0f, available.y)
         }
 
         override suspend fun onPreFling(available: Velocity): Velocity {
-            if (shown <= 0f) return Velocity.Zero
+            if (leaving || shown <= 0f) return Velocity.Zero
             settle(available.y)
             return available
         }
