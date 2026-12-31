@@ -69,9 +69,10 @@ class Alphabet(private val locale: Locale) {
 
         /**
          * Folding shared with the city search (weather/Cities.kt). Case folding is locale-independent ([Locale.ROOT])
-         * and "ı" maps to "i": in Turkish or Azerbaijani, "I" must not become "ı", which is outside A to Z.
+         * and "ı" maps to "i": in Turkish or Azerbaijani, "I" must not become "ı", which is outside A to Z. "ß", which has no accent to
+         * remove, maps to "ss", as it is typed without a German keyboard.
          */
         fun fold(text: String): String =
-            DIACRITICS.replace(Normalizer.normalize(text, Normalizer.Form.NFD), "").lowercase(Locale.ROOT).replace('ı', 'i')
+            DIACRITICS.replace(Normalizer.normalize(text, Normalizer.Form.NFD), "").lowercase(Locale.ROOT).replace('ı', 'i').replace("ß", "ss")
     }
 }

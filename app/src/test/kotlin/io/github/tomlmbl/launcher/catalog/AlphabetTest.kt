@@ -78,6 +78,12 @@ class AlphabetTest {
     }
 
     @Test
+    fun sharpSIsFoundAsDoubleS() {
+        assertEquals(listOf("Straßenkarte"), alphabet.search(listOf("Straßenkarte"), "strasse") { it })
+        assertEquals(listOf("Straßenkarte"), alphabet.search(listOf("Straßenkarte"), "straße") { it })
+    }
+
+    @Test
     fun emptyQueryReturnsNothing() {
         assertEquals(emptyList<String>(), alphabet.search(listOf("Agenda"), "  ") { it })
     }

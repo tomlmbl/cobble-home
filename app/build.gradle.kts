@@ -15,8 +15,8 @@ android {
         applicationId = "io.github.tomlmbl.cobblehome"
         minSdk = 35
         targetSdk = 37
-        versionCode = 3
-        versionName = "1.1.1"
+        versionCode = 4
+        versionName = "1.2.0"
     }
 
     // Release key outside the repository: read from the environment at build time; without it, the release stays

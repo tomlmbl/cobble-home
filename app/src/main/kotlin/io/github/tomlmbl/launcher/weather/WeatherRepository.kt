@@ -1,5 +1,6 @@
 package io.github.tomlmbl.launcher.weather
 
+import android.app.LocaleManager
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -50,7 +51,7 @@ class WeatherRepository(private val context: Context, private val scope: Corouti
     private val _online = MutableStateFlow(true)
     val online: StateFlow<Boolean> = _online.asStateFlow()
 
-    private val _unit = MutableStateFlow(temperatureUnit())
+    private val _unit = MutableStateFlow(temperatureUnit(context))
     val unit: StateFlow<TemperatureUnit> = _unit.asStateFlow()
 
     override val glance: StateFlow<WeatherGlance?> = combine(_data, _unit) { data, unit ->
@@ -90,7 +91,7 @@ class WeatherRepository(private val context: Context, private val scope: Corouti
         if (visible) {
             if (shown++ == 0) {
                 _online.value = isOnline()
-                _unit.value = temperatureUnit()
+                _unit.value = temperatureUnit(context)
                 runCatching { connectivity.registerDefaultNetworkCallback(networkCallback) }
             }
             refresh()
@@ -214,8 +215,11 @@ class WeatherRepository(private val context: Context, private val scope: Corouti
     }
 }
 
-/** °C or °F from the system's regional preference, then the country. */
-fun temperatureUnit(): TemperatureUnit {
-    val locale = Locale.getDefault(Locale.Category.FORMAT)
+/**
+ * °C or °F from the system's regional preference, then the country. Read from the phone's languages, not the app's: one
+ * chosen for the app alone carries no region.
+ */
+fun temperatureUnit(context: Context): TemperatureUnit {
+    val locale = context.getSystemService(LocaleManager::class.java).systemLocales.get(0) ?: Locale.getDefault(Locale.Category.FORMAT)
     return TemperatureUnit.of(locale.getUnicodeLocaleType("mu"), locale.country)
 }

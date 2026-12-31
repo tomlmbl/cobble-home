@@ -1,0 +1,4 @@
+- App shortcuts: a long press on a favorite or in the list of apps shows the app's own actions, up to four.
+- German, Spanish, Italian and Brazilian Portuguese, and a choice of language in the system's settings for the app.
+- TalkBack: Home's gestures are available as actions of the clock; sheets, titles and onboarding steps are read properly.
+- Large font: long menus scroll.

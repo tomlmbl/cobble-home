@@ -7,7 +7,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.getValue
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -187,8 +186,7 @@ private fun ShortcutTiles(shortcuts: List<AppShortcut>, glyph: suspend (AppShort
 
 @Composable
 private fun ShortcutTile(shortcut: AppShortcut, glyph: suspend (AppShortcut, Int) -> ImageBitmap?, modifier: Modifier, onClick: () -> Unit) {
-    // Larger than the glyph: an icon's drawing leaves a margin in its mask, which overflows the glyph's box.
-    val sizePx = with(LocalDensity.current) { (Tokens.shortcutIconSize).roundToPx() }
+    val sizePx = with(LocalDensity.current) { Tokens.shortcutIconSize.roundToPx() }
     val image by produceState<ImageBitmap?>(null, shortcut) { value = glyph(shortcut, sizePx) }
     Row(
         modifier
@@ -201,7 +199,7 @@ private fun ShortcutTile(shortcut: AppShortcut, glyph: suspend (AppShortcut, Int
     ) {
         // Room kept while the icon loads: the label does not move.
         Box(Modifier.size(Tokens.glyphSize), contentAlignment = Alignment.Center) {
-            image?.let { Image(it, null, Modifier.requiredSize(Tokens.shortcutIconSize), colorFilter = ColorFilter.tint(Tokens.onSheetMuted)) }
+            image?.let { Image(it, null, Modifier.size(Tokens.shortcutIconSize), colorFilter = ColorFilter.tint(Tokens.onSheetMuted)) }
         }
         BasicText(shortcut.label, style = Tokens.menuLabel, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }

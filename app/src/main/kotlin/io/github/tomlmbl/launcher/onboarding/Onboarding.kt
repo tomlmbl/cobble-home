@@ -1,5 +1,6 @@
 package io.github.tomlmbl.launcher.onboarding
 
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -103,7 +104,8 @@ fun StepFooter(skip: String?, onSkip: () -> Unit, primary: String, primaryEnable
 /** Step header: number, title and subtitle; no number outside onboarding (from "Launcher settings"). */
 @Composable
 fun StepHeader(step: Int?, total: Int, title: String, subtitle: String?) {
-    Column(Modifier.fillMaxWidth().padding(start = Tokens.screenMargin, end = Tokens.screenMargin, top = Tokens.Space.xxl), verticalArrangement = Arrangement.spacedBy(Tokens.Space.m)) {
+    // Pane title: a screen reader announces the new step, its focus having stayed on the button that led there.
+    Column(Modifier.fillMaxWidth().semantics { paneTitle = title }.padding(start = Tokens.screenMargin, end = Tokens.screenMargin, top = Tokens.Space.xxl), verticalArrangement = Arrangement.spacedBy(Tokens.Space.m)) {
         if (step != null) BasicText(stringResource(R.string.step_of, step, total), style = Tokens.section)
         BasicText(title, style = stepTitle(step), modifier = Modifier.semantics { heading() })
         if (subtitle != null) BasicText(subtitle, style = Tokens.hint)

@@ -1,5 +1,6 @@
 package io.github.tomlmbl.launcher.apps
 
+import android.graphics.RectF
 import android.graphics.drawable.Drawable
 import android.content.pm.ShortcutInfo
 import android.Manifest
@@ -345,13 +346,32 @@ class AppRepository(private val context: Context) {
         }
     }
 
-    /** Glyph of a shortcut, to be tinted; null if it has no icon. */
+    /** Glyph of a shortcut, to be tinted, filling its square whatever margin the icon has; null if it has no icon. */
     suspend fun shortcutGlyph(shortcut: AppShortcut, sizePx: Int): ImageBitmap? = withContext(Dispatchers.Default) {
         try {
-            launcherApps.getShortcutIconDrawable(shortcut.info, 0)?.let { mask(it, sizePx).asImageBitmap() }
+            launcherApps.getShortcutIconDrawable(shortcut.info, 0)?.let { trimmed(mask(it, 2 * sizePx), sizePx)?.asImageBitmap() }
         } catch (e: RuntimeException) {
             Log.w(TAG, "shortcut icon failed: ${e.javaClass.simpleName}")
             null
+        }
+    }
+
+    /** [mask] without its empty margins, centered in a square of [sizePx]; null if nothing is drawn. */
+    private fun trimmed(mask: Bitmap, sizePx: Int): Bitmap? {
+        val pixels = IntArray(mask.width * mask.height)
+        mask.getPixels(pixels, 0, mask.width, 0, 0, mask.width, mask.height)
+        val drawn = pixels.indices.filter { pixels[it] ushr 24 > VISIBLE_ALPHA }
+        if (drawn.isEmpty()) return null
+        val left = drawn.minOf { it % mask.width }
+        val right = drawn.maxOf { it % mask.width } + 1
+        val top = drawn.first() / mask.width
+        val bottom = drawn.last() / mask.width + 1
+        val scale = sizePx.toFloat() / maxOf(right - left, bottom - top)
+        val width = (right - left) * scale
+        val height = (bottom - top) * scale
+        return createBitmap(sizePx, sizePx).also { out ->
+            val place = RectF((sizePx - width) / 2, (sizePx - height) / 2, (sizePx + width) / 2, (sizePx + height) / 2)
+            Canvas(out).drawBitmap(mask, Rect(left, top, right, bottom), place, Paint(Paint.FILTER_BITMAP_FLAG))
         }
     }
 
@@ -425,6 +445,8 @@ class AppRepository(private val context: Context) {
     private companion object {
         const val TAG = "Apps"
         const val MAX_SHORTCUTS = 4
+        /** Below this alpha, a mask pixel counts as margin (soft shadows). */
+        const val VISIBLE_ALPHA = 32
         const val ICON_CACHE_SIZE = 400
         const val COLOR_CACHE_SIZE = 1000
         const val COLOR_SAMPLE_PX = 32
