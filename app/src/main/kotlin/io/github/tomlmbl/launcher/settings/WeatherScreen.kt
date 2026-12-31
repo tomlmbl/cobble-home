@@ -1,5 +1,6 @@
 package io.github.tomlmbl.launcher.settings
 
+import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -134,9 +135,9 @@ fun WeatherScreen(
     val typing = query.trim().length >= 2
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).nestedScroll(scroll.nestedScrollConnection)) {
         // While typing, a small bar: with the keyboard up, the large one hid the first results.
-        if (typing) TopAppBar(title = { Text(stringResource(R.string.weather)) }, navigationIcon = { BackButton(onBack) })
+        if (typing) TopAppBar(title = { Text(stringResource(R.string.weather), Modifier.semantics { heading() }) }, navigationIcon = { BackButton(onBack) })
         else LargeTopAppBar(
-            title = { Text(stringResource(R.string.weather)) },
+            title = { Text(stringResource(R.string.weather), Modifier.semantics { heading() }) },
             navigationIcon = { BackButton(onBack) },
             scrollBehavior = scroll,
         )

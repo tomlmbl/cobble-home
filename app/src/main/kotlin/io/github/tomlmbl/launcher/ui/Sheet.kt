@@ -1,5 +1,9 @@
 package io.github.tomlmbl.launcher.ui
 
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -38,8 +42,12 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 
+/** Tallest sheet, as a share of the window: the status bar and a strip to tap stay above it. */
+private const val MAX_HEIGHT = 0.85f
+
 /**
- * Sheet at the bottom of the screen (profiles, app menu, full dock). A tap above closes it; Back and the Home button
+ * Sheet at the bottom of the screen (profiles, app menu, full dock). Its content scrolls when it does not fit: large
+ * font, landscape. A tap above closes it; Back and the Home button
  * are handled by the activity, which also sets the veil, the wallpaper blur and their fade. Surface and texts from
  * the dynamic theme.
  */
@@ -48,10 +56,13 @@ fun Sheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     Box(
         Modifier
             .fillMaxSize()
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss),
+            .plainTap(onDismiss),
         contentAlignment = Alignment.BottomCenter,
     ) {
-        SheetSurface(Modifier.fillMaxWidth(), content = content)
+        val maxHeight = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height * MAX_HEIGHT).toDp() }
+        SheetSurface(Modifier.fillMaxWidth()) {
+            Column(Modifier.heightIn(max = maxHeight).verticalScroll(rememberScrollState()), content = content)
+        }
     }
 }
 
@@ -85,7 +96,7 @@ fun SheetSurface(modifier: Modifier, fill: Boolean = false, content: @Composable
                     transformOrigin = TransformOrigin(0.5f, 0f)
                 })
                 .background(if (blur) Tokens.sheetBlurredBackground else Tokens.sheetBackground, Tokens.sheetShape)
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
+                .plainTap()
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
                 .padding(top = Tokens.sheetTop, bottom = Tokens.sheetBottom),
         ) {

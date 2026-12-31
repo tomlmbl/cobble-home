@@ -1,5 +1,7 @@
 package io.github.tomlmbl.launcher.catalog
 
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import android.animation.ValueAnimator
 import android.graphics.Rect
 import androidx.compose.animation.core.animateFloatAsState
@@ -481,7 +483,10 @@ private fun NoResults(query: String, modifier: Modifier, onClear: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(Tokens.Space.m, Alignment.Bottom),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        BasicText(stringResource(R.string.no_results_for, query.trim()), style = Tokens.label)
+        BasicText(
+            stringResource(R.string.no_results_for, query.trim()), style = Tokens.label,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
         // 40 dp button, 48 dp touch target.
         val interaction = remember { MutableInteractionSource() }
         Box(Modifier.heightIn(min = Tokens.touchTarget).clickable(interaction, indication = null, onClick = onClear), contentAlignment = Alignment.Center) {
@@ -509,6 +514,7 @@ private fun AppRow(
     var bounds by remember { mutableStateOf<Rect?>(null) }
     val interaction = remember { MutableInteractionSource() }
     val paused = stringResource(R.string.paused)
+    val options = stringResource(R.string.app_options)
     Row(
         Modifier
             .fillMaxWidth()
@@ -522,6 +528,7 @@ private fun AppRow(
             .combinedClickable(
                 interactionSource = interaction,
                 indication = LocalIndication.current,
+                onLongClickLabel = options,
                 onLongClick = onLongPress?.let { { it(app) } },
             ) { onLaunch(app, bounds) }
             .padding(start = Tokens.screenMargin - Tokens.rowInset, end = Tokens.Space.m, top = Tokens.Space.s, bottom = Tokens.Space.s)
@@ -535,7 +542,7 @@ private fun AppRow(
     ) {
         Box(Modifier.size(Tokens.dotSize).background(dot ?: Color.Transparent, CircleShape))
         Spacer(Modifier.width(Tokens.dotLabel))
-        AppName(app.label, app.otherProfile, Tokens.label, Modifier.weight(1f))
+        AppName(app.label, app.otherProfile, Tokens.label, Modifier.weight(1f).then(if (app.otherProfile) Modifier.clearAndSetSemantics {} else Modifier))
         // Visual cue only: Enter launches the highlighted result.
         if (highlighted) {
             Row(
@@ -658,7 +665,6 @@ private fun RailLetters(
             },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        val jump = stringResource(R.string.jump_to_section)
         keys.forEachIndexed { i, key ->
             // Visual effect only: read at draw time, without recomposition or relayout.
             val magnified = Modifier.graphicsLayer {
@@ -687,10 +693,11 @@ private fun RailLetters(
                     BasicText(key, style = Tokens.railLetter, modifier = magnified.clearAndSetSemantics {})
                 } else {
                     // For TalkBack: each letter is an actionable element leading to its section.
+                    val jump = stringResource(R.string.jump_to_section, key)
                     BasicText(
                         key, style = Tokens.railLetter,
                         modifier = magnified
-                            .semantics { contentDescription = "$jump $key" }
+                            .semantics { contentDescription = jump }
                             // No ripple: the magnifier is the rail's visual feedback.
                             .clickable(interactionSource = null, indication = null) { scope.launch { listState.scrollToSection(index, run) } },
                     )

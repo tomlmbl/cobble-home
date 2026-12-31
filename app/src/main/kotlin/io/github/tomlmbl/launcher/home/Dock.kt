@@ -1,5 +1,6 @@
 package io.github.tomlmbl.launcher.home
 
+import io.github.tomlmbl.launcher.ui.plainTap
 import android.graphics.Rect
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
@@ -523,7 +524,7 @@ fun DockSlotSheet(
     Column(
         Modifier
             .fillMaxSize()
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss)
+            .plainTap(onDismiss)
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
             .imePadding(),
     ) {
@@ -543,7 +544,7 @@ fun DockSlotSheet(
                 Modifier
                     .onGloballyPositioned { ownCenter = it.boundsInWindow().center.y }
                     // A tap between two slots does not close the sheet.
-                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
+                    .plainTap()
                     .graphicsLayer {
                         val from = anchor.centerY - ownCenter
                         if (!from.isNaN()) translationY = from * (1f - progress())

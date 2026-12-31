@@ -1,5 +1,17 @@
 package io.github.tomlmbl.launcher.home
 
+import io.github.tomlmbl.launcher.apps.AppShortcut
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.IntrinsicSize
+import io.github.tomlmbl.launcher.ui.plainTap
 import androidx.compose.foundation.Image
 import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.border
@@ -53,7 +65,7 @@ import io.github.tomlmbl.launcher.ui.rememberDot
 
 /**
  * App menu, opened by a long press in the catalog or on a favorite (then with "Edit favorites").
- * Two cards: "Home screen" (favorites, then one dock per profile) and "App" (info, app lock, uninstall); one row per place,
+ * The app's own shortcuts in tiles, then two cards: "Home screen" (favorites, then one dock per profile) and "App" (info, app lock, uninstall); one row per place,
  * its state as subtitle, a single action on the right. The whole row carries the action; TalkBack reads the verb
  * and its consequence.
  * Favorite and dock are mutually exclusive: moving from one to the other needs no confirmation, since the
@@ -67,6 +79,9 @@ fun AppMenuSheet(
     config: Config,
     fromFavorite: Boolean,
     undo: MenuUndo?,
+    shortcuts: List<AppShortcut>,
+    shortcutGlyph: suspend (AppShortcut, Int) -> ImageBitmap?,
+    onShortcut: (AppShortcut) -> Unit,
     onFavorite: () -> Unit,
     onDock: (Profile) -> Unit,
     onUndo: () -> Unit,
@@ -81,6 +96,7 @@ fun AppMenuSheet(
     val docks = config.dockPlaces(app.id).map { profileLabel(it.profile) }
     Column {
         SheetTitle(app.label)
+        if (shortcuts.isNotEmpty()) MenuGroup(stringResource(R.string.shortcuts)) { ShortcutTiles(shortcuts, shortcutGlyph, onShortcut) }
         MenuGroup(stringResource(R.string.home_screen)) {
             when (undo) {
                 is MenuUndo.ToDock -> MenuPlaceRow(
@@ -155,6 +171,39 @@ fun AppMenuSheet(
             }
             MenuPlaceRow(R.drawable.ic_delete, stringResource(R.string.uninstall), null, null, stringResource(R.string.uninstall), onUninstall)
         }
+    }
+}
+
+/** Tiles in two columns, or one with a large font; an odd last tile takes the full width. */
+@Composable
+private fun ShortcutTiles(shortcuts: List<AppShortcut>, glyph: suspend (AppShortcut, Int) -> ImageBitmap?, onShortcut: (AppShortcut) -> Unit) {
+    val columns = if (LocalDensity.current.fontScale >= Tokens.singleColumnFontScale) 1 else 2
+    shortcuts.chunked(columns).forEach { row ->
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Tokens.Space.xxs)) {
+            row.forEach { ShortcutTile(it, glyph, Modifier.weight(1f).fillMaxHeight()) { onShortcut(it) } }
+        }
+    }
+}
+
+@Composable
+private fun ShortcutTile(shortcut: AppShortcut, glyph: suspend (AppShortcut, Int) -> ImageBitmap?, modifier: Modifier, onClick: () -> Unit) {
+    // Larger than the glyph: an icon's drawing leaves a margin in its mask, which overflows the glyph's box.
+    val sizePx = with(LocalDensity.current) { (Tokens.shortcutIconSize).roundToPx() }
+    val image by produceState<ImageBitmap?>(null, shortcut) { value = glyph(shortcut, sizePx) }
+    Row(
+        modifier
+            .background(Tokens.menuCardRow)
+            .clickable(onClick = onClick)
+            .heightIn(min = Tokens.rowMinHeight)
+            .padding(horizontal = Tokens.Space.l, vertical = Tokens.menuRowPadding),
+        horizontalArrangement = Arrangement.spacedBy(Tokens.Space.l),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // Room kept while the icon loads: the label does not move.
+        Box(Modifier.size(Tokens.glyphSize), contentAlignment = Alignment.Center) {
+            image?.let { Image(it, null, Modifier.requiredSize(Tokens.shortcutIconSize), colorFilter = ColorFilter.tint(Tokens.onSheetMuted)) }
+        }
+        BasicText(shortcut.label, style = Tokens.menuLabel, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -297,7 +346,7 @@ fun FavoritePickSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.()
     Column(
         Modifier
             .fillMaxSize()
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss)
+            .plainTap(onDismiss)
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
             .imePadding(),
     ) {

@@ -1,5 +1,7 @@
 package io.github.tomlmbl.launcher.settings
 
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.annotation.RawRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -58,7 +60,7 @@ private fun Component.displayTitle() = if (this == Component.LAUNCHER) stringRes
 fun LicensesScreen(onOpen: (String) -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) = OnSurface {
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).nestedScroll(scroll.nestedScrollConnection)) {
-        LargeTopAppBar(title = { Text(stringResource(R.string.open_source_licenses)) }, navigationIcon = { BackButton(onBack) }, scrollBehavior = scroll)
+        LargeTopAppBar(title = { Text(stringResource(R.string.open_source_licenses), Modifier.semantics { heading() }) }, navigationIcon = { BackButton(onBack) }, scrollBehavior = scroll)
         Body {
             Group(stringResource(R.string.licenses_this_app)) { Row(Component.LAUNCHER, onOpen) }
             Group(stringResource(R.string.licenses_code_and_icons)) {
@@ -90,7 +92,7 @@ fun LicenseTextScreen(name: String, onBack: () -> Unit, modifier: Modifier = Mod
     val text = remember(component) { LicenseText.reflow(resources.openRawResource(component.license.text).bufferedReader().use { it.readText() }) }
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).nestedScroll(scroll.nestedScrollConnection)) {
-        LargeTopAppBar(title = { Text(component.displayTitle()) }, navigationIcon = { BackButton(onBack) }, scrollBehavior = scroll)
+        LargeTopAppBar(title = { Text(component.displayTitle(), Modifier.semantics { heading() }) }, navigationIcon = { BackButton(onBack) }, scrollBehavior = scroll)
         Body {
             component.notice?.let {
                 BasicText(stringResource(it), style = Tokens.sheetBody, modifier = Modifier.padding(horizontal = Tokens.Space.l, vertical = Tokens.Space.m))

@@ -1,5 +1,6 @@
 package io.github.tomlmbl.launcher.ui
 
+import androidx.compose.foundation.gestures.detectTapGestures
 import android.animation.ValueAnimator
 import android.graphics.Rect
 import android.view.ViewConfiguration
@@ -188,4 +189,14 @@ fun Modifier.contactSurface(progress: () -> Float, color: () -> androidx.compose
 /** Layer that absorbs every touch: screen or sheet not yet in place, or leaving. */
 fun Modifier.blockTouches(): Modifier = pointerInput(Unit) {
     awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } }
+}
+
+/**
+ * Tap on an area that is not a control: the space above a sheet, or the sheet itself, whose taps stop there. Unlike
+ * `clickable`, adds no stop for a screen reader and leaves the texts inside as separate elements.
+ */
+@Composable
+fun Modifier.plainTap(onTap: () -> Unit = {}): Modifier {
+    val tap by rememberUpdatedState(onTap)
+    return pointerInput(Unit) { detectTapGestures { tap() } }
 }

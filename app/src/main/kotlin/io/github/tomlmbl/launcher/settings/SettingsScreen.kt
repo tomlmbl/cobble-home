@@ -185,7 +185,7 @@ fun SettingsScreen(
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).nestedScroll(scroll.nestedScrollConnection)) {
         LargeTopAppBar(
-            title = { Text(stringResource(R.string.launcher_settings)) },
+            title = { Text(stringResource(R.string.launcher_settings), Modifier.semantics { heading() }) },
             navigationIcon = { BackButton(onBack) },
             scrollBehavior = scroll,
         )
@@ -371,7 +371,7 @@ private fun PreviewPage(
     Column(modifier.fillMaxSize()) {
         OnSurface {
             TopAppBar(
-                title = { Text(title) },
+                title = { Text(title, Modifier.semantics { heading() }) },
                 navigationIcon = { BackButton(onBack) },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = surface, scrolledContainerColor = surface),
             )

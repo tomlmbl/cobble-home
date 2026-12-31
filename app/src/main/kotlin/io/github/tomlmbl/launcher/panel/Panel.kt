@@ -101,10 +101,8 @@ class Panel(private val weather: WeatherRepository, private val calendar: Calend
         val requestCalendar = rememberCalendarRequest(onGranted = { calendar.refresh("granted") })
         // Calendar read again at every opening: a recent edit or sync shows without waiting for the minute.
         LaunchedEffect(Unit) { calendar.refresh("panel") }
-        // Sheet capped below the status bar; its content scrolls (85 % of the window).
-        val maxHeight = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height * MAX_HEIGHT).toDp() }
         Sheet(onDismiss) {
-            Column(Modifier.heightIn(max = maxHeight).verticalScroll(rememberScrollState())) {
+            Column {
                 val figures = weatherBlock(data ?: WeatherData(), now, online, unit, onSetCity = {
                     startQuietly(context, SettingsActivity.weatherIntent(context))
                     onDismiss()
@@ -124,10 +122,6 @@ class Panel(private val weather: WeatherRepository, private val calendar: Calend
                 )
             }
         }
-    }
-
-    private companion object {
-        const val MAX_HEIGHT = 0.85f
     }
 }
 

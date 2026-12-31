@@ -473,6 +473,10 @@ object Tokens {
     /** App menu: 20 dp cards, 16 dp inset, rows 10 dp from the edge, 40 dp action. */
     val menuCardShape = RoundedCornerShape(20.dp)
     val menuCardInset = 16.dp
+    /** Shortcut icon, margin included: its drawing then matches [glyphSize]. */
+    val shortcutIconSize = 38.dp
+    /** From this font scale, tiles side by side would cut their labels. */
+    const val singleColumnFontScale = 1.5f
     val menuRowPadding = 10.dp
     val menuActionSize = 40.dp
     val handleShape = RoundedCornerShape(50)

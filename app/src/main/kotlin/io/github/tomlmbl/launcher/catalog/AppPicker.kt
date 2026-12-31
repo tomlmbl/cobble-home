@@ -144,7 +144,7 @@ private fun PickerRow(
         Box(Modifier.size(Tokens.dotSize).background(dot ?: Color.Transparent, CircleShape))
         // Axis of the app names in app lists.
         Spacer(Modifier.width(Tokens.dotLabel))
-        AppName(app.label, app.otherProfile, Tokens.label, Modifier.weight(1f))
+        AppName(app.label, app.otherProfile, Tokens.label, Modifier.weight(1f).then(if (excluded != null || app.otherProfile) Modifier.clearAndSetSemantics {} else Modifier))
         when {
             excluded != null -> BasicText(excluded, style = Tokens.section, modifier = Modifier.clearAndSetSemantics {})
             ordered -> OrderMark(mark)

@@ -1,5 +1,7 @@
 package io.github.tomlmbl.launcher.home
 
+import androidx.compose.ui.platform.LocalContext
+import android.view.accessibility.AccessibilityManager
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -122,11 +124,16 @@ fun EditFavoritesScreen(
     }
     // Last removal, undoable (one at a time, forgotten when leaving the screen).
     var removed by remember { mutableStateOf<Pair<Int, Favorite>?>(null) }
-    LaunchedEffect(removed) { if (removed != null) { delay(Tokens.undoMs); removed = null } }
+    // Longer if the user asked the system for more time to act.
+    val context = LocalContext.current
+    val undoMs = remember(context) {
+        context.getSystemService(AccessibilityManager::class.java)
+            .getRecommendedTimeoutMillis(Tokens.undoMs.toInt(), AccessibilityManager.FLAG_CONTENT_TEXT or AccessibilityManager.FLAG_CONTENT_CONTROLS).toLong()
+    }
+    LaunchedEffect(removed) { if (removed != null) { delay(undoMs); removed = null } }
 
     val moveUp = stringResource(R.string.move_up)
     val moveDown = stringResource(R.string.move_down)
-    val removeLabel = stringResource(R.string.remove)
     val notOnHome = stringResource(R.string.not_on_home)
     val full = slots.size >= capacity
     // Frosted glass where shown: rows at Home's base surface level, cut by the list's viewport. As on Home, the rows
@@ -161,6 +168,7 @@ fun EditFavoritesScreen(
                 val dot = rememberDot(app, color)
                 val label = app?.label ?: slot.favorite.label
                 val hidden = index >= capacity
+                val removeLabel = stringResource(R.string.remove_item, label)
                 Row(
                     Modifier
                         .animateItem(
@@ -213,7 +221,7 @@ fun EditFavoritesScreen(
                             .size(Tokens.touchTarget)
                             .clip(CircleShape)
                             .clickable(role = Role.Button) { removed = currentIndex to slot.favorite; onRemove(slot.favorite) }
-                            .semantics { contentDescription = "$removeLabel $label" },
+                            .semantics { contentDescription = removeLabel },
                         contentAlignment = Alignment.Center,
                     ) { Glyph(R.drawable.ic_close, Tokens.glyphSize, Tokens.onWallpaperMuted) }
                     Box(

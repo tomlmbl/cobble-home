@@ -4,7 +4,7 @@
     <string name="all_apps">All apps</string>
     <string name="search_hint">Search apps</string>
     <string name="no_results_for">No apps match “%1$s”</string>
-    <string name="jump_to_section">Go to section</string>
+    <string name="jump_to_section">Go to section %1$s</string>
     <string name="clear_search">Clear</string>
     <!-- Cue for the result launched by the keyboard's Enter key. -->
     <string name="open">Open</string>
@@ -14,6 +14,9 @@
     <string name="choose_favorites">Choose favorites</string>
     <string name="replace">Replace</string>
     <string name="remove">Remove</string>
+    <string name="remove_item">Remove %1$s</string>
+    <!-- Read after "double-tap and hold to". -->
+    <string name="app_options">App options</string>
     <string name="uninstalled">%1$s, uninstalled</string>
     <string name="paused">Paused</string>
     <string name="favorites">Favorites</string>
@@ -102,6 +105,8 @@
     <string name="remove_favorite">Remove from favorites</string>
     <string name="add_to_dock_action">Add to %1$s dock</string>
     <string name="remove_from_dock_action">In %1$s dock, slot %2$d. Remove</string>
+    <!-- Actions published by the app itself ("New message"). -->
+    <string name="shortcuts">Shortcuts</string>
     <string name="app_info">App info</string>
     <string name="app_lock">Lock app</string>
     <string name="app_unlock">Remove app lock</string>

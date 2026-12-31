@@ -416,7 +416,11 @@ class HomeActivity : ComponentActivity() {
             // Position of Home's dock, where the slot picker's preview starts from.
             val homeDock = remember { DockAnchor() }
             Box(Modifier.fillMaxSize().background(if (veiled && !catalogBlur && list != null) Tokens.scrim else Color.Transparent)) {
-            Box(Modifier.fillMaxSize().blurredBehindSheet { sheetBlur.value }) {
+            Box(
+                Modifier.fillMaxSize().blurredBehindSheet { sheetBlur.value }
+                    // Under a sheet, the screen is out of reach for a screen reader as it is for touch.
+                    .then(if (sheetOpen) Modifier.clearAndSetSemantics { } else Modifier)
+            ) {
                 val padded = Modifier.safeDrawingPadding().imePadding()
                 // Favorites maximum for the onboarding counter, Home not being displayed yet.
                 if (onboarding) HomeCapacityProbe(config.clockFont, now, eventAllowed) { capacity = it }
@@ -838,15 +842,21 @@ class HomeActivity : ComponentActivity() {
                             when (m) {
                                 is Overlay.AppMenu -> {
                                     val app = installed?.get(m.appId)
+                                    // Read before the menu is measured: the lock row and the tiles do not arrive after
+                                    // the others.
+                                    val locked = remember(app?.id) { app?.let(repository::appLock) }
+                                    // A locked app keeps its shortcuts to itself: they can name people.
+                                    val shortcuts = remember(app?.id) { if (app == null || locked == true) emptyList() else repository.shortcuts(app) }
                                     if (app != null && config != null) AppMenuSheet(
                                         app = app, config = config, fromFavorite = m.fromFavorite, undo = undo,
+                                        shortcuts = shortcuts, shortcutGlyph = repository::shortcutGlyph,
+                                        onShortcut = { overlay = null; repository.startShortcut(it) },
                                         onFavorite = { favoriteAction(config, app, m.fromFavorite) },
                                         onDock = { profile -> dockAction(config, app, profile) },
                                         onUndo = { undo?.let { u -> store.update("menu.undo") { it.undo(u) } }; undo = null },
                                         onEditFavorites = { overlay = null; screen = Screen.EditFavorites },
                                         onAppInfo = { overlay = null; repository.openAppInfo(app, null) },
-                                        // Read before the menu is measured: the row does not arrive after the others.
-                                        locked = remember(app.id) { repository.appLock(app) },
+                                        locked = locked,
                                         onAppLock = { lock -> overlay = null; repository.setAppLock(app, lock) },
                                         onUninstall = { overlay = null; repository.uninstall(app) },
                                     )

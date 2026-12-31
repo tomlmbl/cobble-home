@@ -1,5 +1,6 @@
 package io.github.tomlmbl.launcher.settings
 
+import androidx.compose.ui.semantics.heading
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -70,7 +71,7 @@ fun AutoSwitchScreen(
     val on = detection.enabled
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).nestedScroll(scroll.nestedScrollConnection)) {
         LargeTopAppBar(
-            title = { Text(stringResource(R.string.auto_switching)) },
+            title = { Text(stringResource(R.string.auto_switching), Modifier.semantics { heading() }) },
             navigationIcon = { BackButton(onBack) },
             scrollBehavior = scroll,
         )
@@ -185,7 +186,7 @@ fun ExplainScreen(onContinue: () -> Unit, onNotNow: () -> Unit, onBack: () -> Un
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).nestedScroll(scroll.nestedScrollConnection)) {
         LargeTopAppBar(
-            title = { Text(stringResource(R.string.switch_by_wifi)) },
+            title = { Text(stringResource(R.string.switch_by_wifi), Modifier.semantics { heading() }) },
             navigationIcon = { BackButton(onBack) },
             scrollBehavior = scroll,
         )

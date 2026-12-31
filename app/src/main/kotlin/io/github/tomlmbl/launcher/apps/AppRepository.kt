@@ -1,5 +1,7 @@
 package io.github.tomlmbl.launcher.apps
 
+import android.graphics.drawable.Drawable
+import android.content.pm.ShortcutInfo
 import android.Manifest
 import android.app.ActivityOptions
 import android.app.PendingIntent
@@ -67,6 +69,9 @@ class App(
     /** Name read by accessibility services: the label the system gives an app from another profile ("Work Calendar"). */
     val description: String = label,
 )
+
+/** A shortcut published by an app ("New message"). Its label can name a person: never logged nor stored. */
+class AppShortcut(val label: String, internal val info: ShortcutInfo)
 
 /**
  * Single source of launchable apps, through LauncherApps (no QUERY_ALL_PACKAGES).
@@ -246,7 +251,10 @@ class AppRepository(private val context: Context) {
     private fun mask(app: App, sizePx: Int): Bitmap {
         val key = "$sizePx@${app.id}"
         masks.get(key)?.let { return it }
-        val icon = app.info.getIcon(0)
+        return mask(app.info.getIcon(0), sizePx).also { masks.put(key, it) }
+    }
+
+    private fun mask(icon: Drawable, sizePx: Int): Bitmap {
         val bitmap = createBitmap(sizePx, sizePx)
         val canvas = Canvas(bitmap)
         val inset = sizePx / 4
@@ -281,7 +289,7 @@ class AppRepository(private val context: Context) {
                 bitmap.setPixels(MonochromeMask.fromLuminance(pixels), 0, sizePx, 0, 0, sizePx, sizePx)
             }
         }
-        return bitmap.also { masks.put(key, it) }
+        return bitmap
     }
 
     /** Dot color, or null for a neutral dot. Uses the unbadged icon: a badge would skew the hue. */
@@ -312,6 +320,48 @@ class AppRepository(private val context: Context) {
         Log.w(TAG, "launch failed: ${e.javaClass.simpleName}")
         reload()
         false
+    }
+
+    /**
+     * The first [MAX_SHORTCUTS] shortcuts [app] publishes, in its own order: those of its manifest, then the dynamic
+     * ones by rank. None while its profile is paused, or if the launcher does not hold the Home role. Never cached:
+     * an app changes them at any time.
+     */
+    fun shortcuts(app: App): List<AppShortcut> {
+        if (app.paused) return emptyList()
+        return try {
+            if (!launcherApps.hasShortcutHostPermission()) return emptyList()
+            val query = LauncherApps.ShortcutQuery().setActivity(app.component)
+                .setQueryFlags(LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST or LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC)
+            launcherApps.getShortcuts(query, app.user).orEmpty()
+                .filter { it.isEnabled && !it.shortLabel.isNullOrBlank() }
+                .sortedWith(compareBy({ !it.isDeclaredInManifest }, { it.rank }))
+                .take(MAX_SHORTCUTS)
+                .map { AppShortcut(it.shortLabel.toString(), it) }
+        } catch (e: RuntimeException) {
+            // Locked user, or Home role just lost.
+            Log.w(TAG, "shortcuts failed: ${e.javaClass.simpleName}")
+            emptyList()
+        }
+    }
+
+    /** Glyph of a shortcut, to be tinted; null if it has no icon. */
+    suspend fun shortcutGlyph(shortcut: AppShortcut, sizePx: Int): ImageBitmap? = withContext(Dispatchers.Default) {
+        try {
+            launcherApps.getShortcutIconDrawable(shortcut.info, 0)?.let { mask(it, sizePx).asImageBitmap() }
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "shortcut icon failed: ${e.javaClass.simpleName}")
+            null
+        }
+    }
+
+    fun startShortcut(shortcut: AppShortcut) {
+        try {
+            launcherApps.startShortcut(shortcut.info, null, null)
+        } catch (e: RuntimeException) {
+            // Withdrawn by the app between display and tap.
+            Log.w(TAG, "shortcut launch failed: ${e.javaClass.simpleName}")
+        }
     }
 
     /** The system "App info" screen. */
@@ -374,6 +424,7 @@ class AppRepository(private val context: Context) {
 
     private companion object {
         const val TAG = "Apps"
+        const val MAX_SHORTCUTS = 4
         const val ICON_CACHE_SIZE = 400
         const val COLOR_CACHE_SIZE = 1000
         const val COLOR_SAMPLE_PX = 32

@@ -3,7 +3,7 @@
     <string name="all_apps">Toutes les apps</string>
     <string name="search_hint">Rechercher une app</string>
     <string name="no_results_for">Aucune app ne correspond à « %1$s »</string>
-    <string name="jump_to_section">Aller à la section</string>
+    <string name="jump_to_section">Aller à la section %1$s</string>
     <string name="clear_search">Effacer</string>
     <string name="open">Ouvrir</string>
     <string name="notifications">Notifications</string>
@@ -12,6 +12,9 @@
     <string name="choose_favorites">Choisir les favoris</string>
     <string name="replace">Remplacer</string>
     <string name="remove">Retirer</string>
+    <string name="remove_item">Retirer %1$s</string>
+    <!-- Read after "double-tap and hold to". -->
+    <string name="app_options">Options de l\'app</string>
     <string name="uninstalled">%1$s, désinstallée</string>
     <string name="paused">En pause</string>
     <string name="favorites">Favoris</string>
@@ -103,6 +106,8 @@
     <string name="remove_favorite">Retirer des favoris</string>
     <string name="add_to_dock_action">Ajouter au dock %1$s</string>
     <string name="remove_from_dock_action">Dans le dock %1$s, emplacement %2$d. Retirer</string>
+    <!-- Actions published by the app itself ("New message"). -->
+    <string name="shortcuts">Raccourcis</string>
     <string name="app_info">Infos sur l\'app</string>
     <string name="app_lock">Verrouiller l\'app</string>
     <string name="app_unlock">Retirer le verrouillage</string>

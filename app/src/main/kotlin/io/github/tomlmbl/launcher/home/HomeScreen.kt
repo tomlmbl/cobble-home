@@ -1,5 +1,6 @@
 package io.github.tomlmbl.launcher.home
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import android.animation.ValueAnimator
 import android.graphics.Rect
 import android.text.format.DateFormat
@@ -221,6 +222,7 @@ fun HomeScreen(
         MenuItem(stringResource(R.string.wallpaper), R.drawable.ic_wallpaper, onWallpaper),
         MenuItem(stringResource(R.string.launcher_settings), R.drawable.ic_settings, onSettings),
     )
+    val appOptions = stringResource(R.string.app_options)
     val allApps = stringResource(R.string.all_apps)
     val searchLabel = stringResource(R.string.search_hint)
     val notifications = stringResource(R.string.notifications)
@@ -234,6 +236,11 @@ fun HomeScreen(
     val openShade by rememberUpdatedState(onOpenShade)
     val swipe by rememberUpdatedState(swipePx)
     val longPressMenu by rememberUpdatedState(homeMenu)
+
+    // Home's gestures and long-press menu, as screen reader actions. On the clock, always there and read first: the
+    // background, which takes the gestures, is never focused.
+    val homeActions = listOf(CustomAccessibilityAction(allApps) { onOpenCatalog(); true }, CustomAccessibilityAction(notifications) { onOpenShade(); true }) +
+        homeMenu.map { item -> CustomAccessibilityAction(item.label) { item.onClick(); true } }
 
     // Profiles on: room for the dock and the pill reserved, even while apps load.
     val docked = profile != null
@@ -268,13 +275,6 @@ fun HomeScreen(
                 )
             }
             .pointerInput(Unit) { detectTapGestures(onLongPress = { menu = it to longPressMenu }) }
-            .semantics {
-                customActions = buildList {
-                    add(CustomAccessibilityAction(allApps) { onOpenCatalog(); true })
-                    add(CustomAccessibilityAction(notifications) { onOpenShade(); true })
-                    add(CustomAccessibilityAction(editLabel) { onEditFavorites(); true })
-                }
-            }
             // Without the keyboard: Home stays laid out under the search, and an app opened from there returns to its
             // element before Home is laid out again.
             .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))
@@ -318,7 +318,7 @@ fun HomeScreen(
                     Column(Modifier.fillMaxWidth().padding(bottom = Tokens.favoritesToDock)) {
                         Column(Modifier.padding(horizontal = Tokens.screenMargin)) {
                             Column(Modifier.onSizeChanged { clockPx = it.height }.arriving(eventRank + 2)) {
-                                Clock(now, clockFont, fg, shadow, onOpenClock)
+                                Clock(now, clockFont, fg, shadow, homeActions, onOpenClock)
                                 Spacer(Modifier.height(Tokens.Space.xs))
                             }
                             // Date, weather and event: a single area, at least 48 dp, overflowing onto the gap with the
@@ -355,6 +355,7 @@ fun HomeScreen(
                                             rank = listBase + shown.lastIndex - i, block = block, groove = joined && i > 0,
                                             otherProfile = slot.app.otherProfile, description = slot.app.description,
                                             onClick = { bounds -> onLaunch(slot.app, bounds) },
+                                            longClickLabel = appOptions,
                                             onLongClick = { onAppMenu(slot.app) },
                                             modifier = arriving,
                                         )
@@ -427,11 +428,11 @@ fun HomeScreen(
 }
 
 @Composable
-private fun Clock(now: Long, font: ClockFont, fg: Color, shadow: androidx.compose.ui.graphics.Shadow?, onClick: () -> Unit) {
+private fun Clock(now: Long, font: ClockFont, fg: Color, shadow: androidx.compose.ui.graphics.Shadow?, actions: List<CustomAccessibilityAction>, onClick: () -> Unit) {
     // Ripple under the text, so the shadow and the chosen font's descenders are not clipped, overflowing on the sides
     // so it does not hug the digits; the touch target stays the text's.
     val interaction = remember { MutableInteractionSource() }
-    Box(Modifier.clickable(interaction, indication = null, onClick = onClick).semantics(mergeDescendants = true) { heading() }) {
+    Box(Modifier.clickable(interaction, indication = null, onClick = onClick).semantics(mergeDescendants = true) { heading(); customActions = actions }) {
         PressHighlight(interaction)
         BasicText(
             formatTime(now),
@@ -586,6 +587,7 @@ private fun FavoriteRow(
     groove: Boolean = false,
     onClick: (Rect?) -> Unit,
     onClickAt: ((Offset) -> Unit)? = null,
+    longClickLabel: String? = null,
     onLongClick: (Offset) -> Unit,
 ) {
     var bounds by remember { mutableStateOf<Rect?>(null) }
@@ -612,6 +614,7 @@ private fun FavoriteRow(
                 interactionSource = interaction,
                 indication = null,
                 onClick = { if (onClickAt != null) onClickAt(origin) else { launched = bounds; onClick(bounds) } },
+                onLongClickLabel = longClickLabel,
                 onLongClick = { onLongClick(origin) },
             )
             .glass(rank, block) { bounds -> if (contact) contactRowArea(bounds, radiiPx, progress!!.value) else GlassArea.of(bounds, radiiPx) }
@@ -646,7 +649,8 @@ private fun FavoriteRow(
                     .background(color ?: Color.Transparent, CircleShape)
             )
             Spacer(Modifier.width(Tokens.dotLabel))
-            AppName(label, otherProfile, Tokens.favorite.copy(color = fg, shadow = shadow))
+            // The row's description replaces the name: otherwise both are read.
+            AppName(label, otherProfile, Tokens.favorite.copy(color = fg, shadow = shadow), if (missing || otherProfile) Modifier.clearAndSetSemantics {} else Modifier)
         }
     }
 }
