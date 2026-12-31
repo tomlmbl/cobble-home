@@ -826,6 +826,16 @@ class HomeActivity : ComponentActivity() {
                     }
                 }
                 }
+                // App uninstalled while its menu is open: nothing left to show, the sheet closes.
+                LaunchedEffect(overlay, installed) {
+                    val appId = when (val o = overlay) {
+                        is Overlay.AppMenu -> o.appId
+                        is Overlay.DockFull -> o.appId
+                        is Overlay.FavoritesFull -> o.appId
+                        else -> null
+                    }
+                    if (appId != null && installed != null && appId !in installed) overlay = null
+                }
                 SheetHost(overlay, onDismiss = ::closeOverlay) { o ->
                 when (o) {
                     Overlay.Panel -> launcher.panel.Sheet(now, onDismiss = { overlay = null })
@@ -849,7 +859,7 @@ class HomeActivity : ComponentActivity() {
                                     val shortcuts = remember(app?.id) { if (app == null || locked == true) emptyList() else repository.shortcuts(app) }
                                     if (app != null && config != null) AppMenuSheet(
                                         app = app, config = config, fromFavorite = m.fromFavorite, undo = undo,
-                                        shortcuts = shortcuts, shortcutGlyph = repository::shortcutGlyph,
+                                        shortcuts = shortcuts, shortcutIcon = repository::shortcutIcon,
                                         onShortcut = { overlay = null; repository.startShortcut(it) },
                                         onFavorite = { favoriteAction(config, app, m.fromFavorite) },
                                         onDock = { profile -> dockAction(config, app, profile) },

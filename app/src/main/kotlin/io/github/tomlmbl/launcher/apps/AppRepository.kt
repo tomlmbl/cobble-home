@@ -1,5 +1,7 @@
 package io.github.tomlmbl.launcher.apps
 
+import android.graphics.BitmapShader
+import android.graphics.Shader
 import android.graphics.RectF
 import android.graphics.drawable.Drawable
 import android.content.pm.ShortcutInfo
@@ -73,6 +75,9 @@ class App(
 
 /** A shortcut published by an app ("New message"). Its label can name a person: never logged nor stored. */
 class AppShortcut(val label: String, internal val info: ShortcutInfo)
+
+/** Icon of a shortcut: a glyph to tint, or a [photo] to show as is. */
+class ShortcutIcon(val image: ImageBitmap, val photo: Boolean)
 
 /**
  * Single source of launchable apps, through LauncherApps (no QUERY_ALL_PACKAGES).
@@ -346,13 +351,38 @@ class AppRepository(private val context: Context) {
         }
     }
 
-    /** Glyph of a shortcut, to be tinted, filling its square whatever margin the icon has; null if it has no icon. */
-    suspend fun shortcutGlyph(shortcut: AppShortcut, sizePx: Int): ImageBitmap? = withContext(Dispatchers.Default) {
+    /** Icon of a shortcut: its glyph, filling the square whatever margin it has, or a photo in a disc; null without icon. */
+    suspend fun shortcutIcon(shortcut: AppShortcut, sizePx: Int): ShortcutIcon? = withContext(Dispatchers.Default) {
         try {
-            launcherApps.getShortcutIconDrawable(shortcut.info, 0)?.let { trimmed(mask(it, 2 * sizePx), sizePx)?.asImageBitmap() }
+            val icon = launcherApps.getShortcutIconDrawable(shortcut.info, 0) ?: return@withContext null
+            photo(icon, sizePx)?.let { return@withContext ShortcutIcon(it.asImageBitmap(), photo = true) }
+            trimmed(mask(icon, 2 * sizePx), sizePx)?.let { ShortcutIcon(it.asImageBitmap(), photo = false) }
         } catch (e: RuntimeException) {
             Log.w(TAG, "shortcut icon failed: ${e.javaClass.simpleName}")
             null
+        }
+    }
+
+    /** [icon] in colors, cut to a disc, if it is a photo ([PhotoIcon]); null for a drawn icon. */
+    private fun photo(icon: Drawable, sizePx: Int): Bitmap? {
+        val adaptive = icon as? AdaptiveIconDrawable
+        if (adaptive?.monochrome != null) return null
+        val square = createBitmap(sizePx, sizePx)
+        val canvas = Canvas(square)
+        // An adaptive layer overflows the visible square by a quarter on each side.
+        val inset = if (adaptive == null) 0 else sizePx / 4
+        for (layer in if (adaptive == null) listOf(icon) else listOfNotNull(adaptive.background, adaptive.foreground)) {
+            layer.setBounds(-inset, -inset, sizePx + inset, sizePx + inset)
+            layer.draw(canvas)
+        }
+        val pixels = IntArray(sizePx * sizePx)
+        square.getPixels(pixels, 0, sizePx, 0, 0, sizePx, sizePx)
+        // A photo already cut to a disc covers 78 % of its square.
+        if (!PhotoIcon.isPhoto(pixels)) return null
+        val r = sizePx / 2f
+        return createBitmap(sizePx, sizePx).also { out ->
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = BitmapShader(square, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP) }
+            Canvas(out).drawCircle(r, r, r, paint)
         }
     }
 
